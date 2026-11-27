@@ -88,14 +88,7 @@ class ArtistaJanela(CrudJanela):
         return True
 
     def validar_atualizacao(self, dados):
-        if not all(dados.values()):
-            QMessageBox.warning(
-                self.janela,
-                "Campos obrigatórios",
-                "Preencha todos os campos!"
-            )
-            return False
-        return True
+        return self.validar_insercao(dados)
 
     # PARÂMETROS SQL
 

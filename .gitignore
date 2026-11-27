@@ -12,3 +12,13 @@ venv/
 # IDE
 .vscode/
 .idea/
+# Caches de ferramentas e arquivos temporários
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+*.tmp
+*.temp
+*.log
+*~

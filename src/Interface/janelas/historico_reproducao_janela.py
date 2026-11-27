@@ -1,6 +1,4 @@
 
-from datetime import datetime
-
 from PySide6.QtCore import QDateTime
 from PySide6.QtWidgets import (
     QMessageBox,

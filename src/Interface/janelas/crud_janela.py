@@ -11,12 +11,11 @@ from PySide6.QtWidgets import (
 class CrudJanela:
 
     def __init__(self, janela, operacoes, nome_tabela,
-                 colunas, indice_id=0):
+                 colunas):
 
         self.janela = janela
         self.operacoes = operacoes
         self.colunas = colunas
-        self.indice_id = indice_id
 
         self.estado = "inicial"
         self.id_selecionado = None

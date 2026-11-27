@@ -332,6 +332,8 @@
      <string>Inicial</string>
     </property>
     <addaction name="actionInicio"/>
+    <addaction name="separator"/>
+    <addaction name="actionSair"/>
    </widget>
    <widget class="QMenu" name="menuTabelas">
     <property name="title">
@@ -350,9 +352,14 @@
    <addaction name="menuTabelas"/>
   </widget>
   <widget class="QStatusBar" name="statusbar"/>
+  <action name="actionSair">
+   <property name="text">
+    <string>Sair</string>
+   </property>
+  </action>
   <action name="actionInicio">
    <property name="text">
-    <string>Inicio</string>
+    <string>Início</string>
    </property>
   </action>
   <action name="actionAlbuns">
