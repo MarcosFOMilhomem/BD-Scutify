@@ -22,12 +22,12 @@ class CicloVidaTest(unittest.TestCase):
 
     def test_x_em_cada_tela(self):
         for tela in ('inicio', 'usuarios', 'artistas', 'generos', 'albuns', 'musicas',
-                     'playlists', 'musicas_playlist', 'historico'):
+                     'playlists', 'musicas_playlist', 'historico', 'blocos', 'terminal'):
             with self.subTest(tela=tela): self.executar_cenario('x', tela)
 
     def test_menu_sair_em_cada_tela(self):
         for tela in ('inicio', 'usuarios', 'artistas', 'generos', 'albuns', 'musicas',
-                     'playlists', 'musicas_playlist', 'historico'):
+                     'playlists', 'musicas_playlist', 'historico', 'blocos', 'terminal'):
             with self.subTest(tela=tela): self.executar_cenario('menu', tela)
 
     def test_centenas_de_ciclos_e_fila_pendente(self):
@@ -54,6 +54,9 @@ def cenario_real(cenario, tela):
     from PySide6.QtWidgets import QApplication, QMessageBox
     from shiboken6 import isValid, delete
     from src.Operacoes.tabela import Tabela
+    from src.Operacoes.terminal import ResultadoTerminal
+    metadados = patch("src.Operacoes.blocos.MetadadosBlocos.atualizar", return_value=ResultadoTerminal())
+    metadados.start()
     from src.Interface.gerenciador_janelas import GerenciadorJanelas
 
     app = QApplication([])
@@ -204,7 +207,7 @@ def cenario_real(cenario, tela):
     assert not g.janelas and not g.controladores and not g.acoes
     assert g.atual is None and g.nome_atual is None
     assert all(not isValid(w) for w in referencias)
-    assert len(destruidas) == 9, destruidas
+    assert len(destruidas) == len(g.TELAS), destruidas
     if cenario == 'dialogos':
         assert g.max_close == 2, g.max_close
     else:
@@ -213,6 +216,7 @@ def cenario_real(cenario, tela):
     g.liberar_janelas()  # Idempotência depois de todos os C++ destruídos.
     print('CENARIO_OK', cenario, tela)
     # Mantém referências Python até o atexit, como na reprodução original.
+    metadados.stop()
     return app, g, referencias
 
 

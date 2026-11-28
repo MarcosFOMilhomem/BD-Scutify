@@ -15,11 +15,16 @@ from src.Interface.janelas.album_janela import AlbumJanela
 from src.Interface.janelas.musica_janela import MusicaJanela
 from src.Interface.janelas.playlist_musica_janela import PlaylistMusicaJanela
 from src.Interface.janelas.historico_reproducao_janela import HistoricoReproducaoJanela
+from src.Interface.janelas.terminal_janela import TerminalJanela
+from src.Interface.janelas.blocos_janela import BlocosJanela
+from src.Interface.layout_janelas import configurar_redimensionamento
 import src.Interface.recursos_rc
 
 class GerenciadorJanelas(QObject):
     # Fonte única de identidade, arquivo, ação, controlador e relacionamentos.
     TELAS = {
+        "blocos": ("BlocosJanela.ui", "actionBlocos", BlocosJanela, ()),
+        "terminal": ("TerminalJanela.ui", "actionTerminal", TerminalJanela, ()),
         "inicio": ("MainJanela.ui", "actionInicio", None, ()),
         "usuarios": ("UsuarioJanela.ui", "actionUsuarios", UsuarioJanela, ()),
         "artistas": ("ArtistaJanela.ui", "actionArtistas", ArtistaJanela, ()),
@@ -61,6 +66,7 @@ class GerenciadorJanelas(QObject):
                     f"Erro ao carregar {arquivo}: {self.loader.errorString()}"
                 )
             self.janelas[nome] = janela
+            configurar_redimensionamento(janela, adaptar_conteudo=nome != "blocos")
             # São janelas de topo reutilizáveis, não filhas umas das outras.
             janela.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose, False)
             janela.destroyed.connect(partial(self._janela_destruida, nome))
@@ -93,32 +99,33 @@ class GerenciadorJanelas(QObject):
     def confirmar_saida(self):
         if self._confirmando_saida:
             return False
-        controlador = self.controladores.get(self.nome_atual)
-        if controlador is None or controlador.estado not in ("inserindo", "atualizando"):
-            return True
-        self._confirmando_saida = True
-        try:
-            resposta = QMessageBox.question(
-                self.atual,
-                "Alterações não salvas",
-                "Há um formulário em edição. Deseja descartar as alterações e sair?",
-                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
-                QMessageBox.StandardButton.No,
-            )
-        finally:
-            self._confirmando_saida = False
-        # O diálogo roda um laço aninhado: aboutToQuit pode ter ocorrido nele.
-        if (self._liberado or self._encerrando
-                or self.controladores.get(self.nome_atual) is not controlador):
-            return False
-        if resposta != QMessageBox.StandardButton.Yes:
-            return False
-        controlador.estado_inicial()
+        pendentes = [(nome, controlador) for nome, controlador in self.controladores.items()
+                     if getattr(controlador, "estado", None) in ("inserindo", "atualizando")]
+        for nome, controlador in pendentes:
+            self._confirmando_saida = True
+            try:
+                resposta = QMessageBox.question(
+                    self.atual,
+                    "Alterações não salvas",
+                    f"Há um formulário em edição em {self.janelas[nome].windowTitle()}. "
+                    "Deseja descartar as alterações e sair?",
+                    QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                    QMessageBox.StandardButton.No,
+                )
+            finally:
+                self._confirmando_saida = False
+            if (self._liberado or self._encerrando
+                    or self.controladores.get(nome) is not controlador):
+                return False
+            if resposta != QMessageBox.StandardButton.Yes:
+                return False
         return True
 
     def atualizar_destino(self, nome):
         controlador = self.controladores.get(nome)
-        if controlador is None:
+        if controlador is None or not hasattr(controlador, "carregar_registros"):
+            return True
+        if controlador.estado != "inicial":
             return True
         # Uma consulta por relacionamento e uma para a tabela de destino.
         # Nenhuma janela intermediária é aberta ou atualizada.
@@ -140,17 +147,35 @@ class GerenciadorJanelas(QObject):
             return False
         self._navegando = True
         try:
-            if not self.confirmar_saida():
-                return False
             # Os construtores já carregaram os dados na inicialização.
             if self.atual is not None and not self.atualizar_destino(nome):
                 return False
             proxima = self.janelas[nome]
-            proxima.show()
+            maximizada = True
+            geometria = None
             if self.atual is not None:
-                self.atual.hide()
+                maximizada = bool(self.atual.windowState() & Qt.WindowState.WindowMaximized)
+                geometria = self.atual.normalGeometry()
+            # Todas as telas são janelas de topo com título e menus próprios.
+            # Ocultar primeiro evita sobreposição durante a transição.
+            for janela in self.janelas.values():
+                if janela is not proxima:
+                    janela.hide()
+            if maximizada:
+                # Não restaure/redimensione uma janela maximizada enquanto oculta:
+                # o HWND pode manter o tamanho máximo e o QWidget ficar menor.
+                proxima.showMaximized()
+            else:
+                # Primeiro conclua a restauração nativa; só então transfira os
+                # limites normais escolhidos pelo usuário para a janela visível.
+                proxima.showNormal()
+                if geometria is not None and geometria.isValid():
+                    proxima.setGeometry(geometria)
             self.atual = proxima
             self.nome_atual = nome
+            controlador = self.controladores.get(nome)
+            if controlador is not None and hasattr(controlador, "ao_abrir"):
+                controlador.ao_abrir()
             return True
         finally:
             self._navegando = False
@@ -198,6 +223,9 @@ class GerenciadorJanelas(QObject):
         self.atual = None
         self.nome_atual = None
         self.janelas.clear()
+        for controlador in self.controladores.values():
+            if hasattr(controlador, "fechar"):
+                controlador.fechar()
         self.controladores.clear()
         self.acoes.clear()
         for janela in janelas:
@@ -207,7 +235,9 @@ class GerenciadorJanelas(QObject):
     def _janela_destruida(self, nome, _objeto=None):
         # Nunca consulte o objeto recebido: sua instância C++ está em destruição.
         self.janelas.pop(nome, None)
-        self.controladores.pop(nome, None)
+        controlador = self.controladores.pop(nome, None)
+        if controlador is not None and hasattr(controlador, "fechar"):
+            controlador.fechar()
         self.acoes.pop(nome, None)
         if self.nome_atual == nome:
             self.atual = None

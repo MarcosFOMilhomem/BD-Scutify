@@ -10,6 +10,7 @@ from PySide6.QtCore import QDate, QTimer, qInstallMessageHandler, SIGNAL, QCoreA
 from PySide6.QtWidgets import QApplication, QMessageBox, QLineEdit, QComboBox, QDateEdit
 from src.Interface.gerenciador_janelas import GerenciadorJanelas
 from src.Operacoes.tabela import Tabela
+from src.Operacoes.terminal import ResultadoTerminal
 
 
 class NavegacaoTest(unittest.TestCase):
@@ -29,6 +30,7 @@ class NavegacaoTest(unittest.TestCase):
             print(texto, file=sys.stderr)
         self.handler = qInstallMessageHandler(mensagem_qt)
         self.patches = [
+            patch("src.Operacoes.blocos.MetadadosBlocos.atualizar", return_value=ResultadoTerminal()),
             patch('src.Banco.conexao.psycopg2.connect', side_effect=AssertionError('Banco real proibido')),
             patch.object(Tabela, 'executar', autospec=True, side_effect=self.executar),
             patch.object(QMessageBox, 'critical', side_effect=lambda *a: self.erros.append(a[2])),
@@ -197,20 +199,24 @@ class NavegacaoTest(unittest.TestCase):
         self.assertEqual(escritas[0][1][-2:], (1, 2))
         self.assertEqual(c.estado, 'inicial')
 
-    def test_edicao_nao_descartada_sem_confirmacao(self):
+    def test_edicao_preservada_ao_navegar_e_confirmada_ao_sair(self):
         self.g.abrir('generos')
         c = self.g.controladores['generos']
-        c.btn_inserir.click(); c.txt_nome.setText('Rascunho')
-        with patch.object(QMessageBox, 'question', return_value=QMessageBox.StandardButton.No):
-            self.assertFalse(self.g.abrir('usuarios'))
-            self.g.atual.close()
+        c.btn_inserir.click()
+        c.txt_nome.setText('Rascunho')
+        with patch.object(QMessageBox, 'question') as confirmar:
+            self.assertTrue(self.g.abrir('usuarios'))
+            self.assertTrue(self.g.abrir('terminal'))
+            self.assertTrue(self.g.abrir('generos'))
+            confirmar.assert_not_called()
         self.assertEqual(c.txt_nome.text(), 'Rascunho')
-        self.assertEqual(self.g.nome_atual, 'generos')
-        self.assertTrue(self.g.atual.isVisible())
-        self.assertFalse(self.g.abrir('generos'))
         self.assertEqual(c.estado, 'inserindo')
-        self.assertTrue(self.g.abrir('usuarios'))
-        self.assertEqual(c.estado, 'inicial')
+        self.g.abrir('terminal')
+        with patch.object(QMessageBox, 'question', return_value=QMessageBox.StandardButton.No):
+            self.g.atual.close()
+        self.assertFalse(self.g._encerrando)
+        self.assertEqual(c.txt_nome.text(), 'Rascunho')
+        self.assertTrue(self.g.atual.isVisible())
 
     def test_falha_de_atualizacao_mantem_origem(self):
         with patch.object(self.g.controladores['generos'], 'carregar_registros', return_value=False):

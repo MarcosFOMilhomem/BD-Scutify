@@ -1,0 +1,174 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>TerminalJanela</class>
+ <widget class="QMainWindow" name="TerminalJanela">
+  <property name="geometry">
+   <rect>
+    <x>0</x>
+    <y>0</y>
+    <width>1090</width>
+    <height>860</height>
+   </rect>
+  </property>
+  <property name="minimumSize">
+   <size><width>1090</width><height>860</height></size>
+  </property>
+  <property name="maximumSize">
+   <size><width>1090</width><height>860</height></size>
+  </property>
+  <property name="windowTitle">
+   <string>Terminal</string>
+  </property>
+  <widget class="QWidget" name="centralwidget">
+   <layout class="QVBoxLayout" name="layoutTerminal">
+    <property name="leftMargin"><number>40</number></property>
+    <property name="topMargin"><number>30</number></property>
+    <property name="rightMargin"><number>40</number></property>
+    <property name="bottomMargin"><number>30</number></property>
+    <property name="spacing"><number>12</number></property>
+    <item><widget class="QLabel" name="labelTerminal">
+     <property name="text"><string>Terminal PostgreSQL:</string></property>
+     <property name="buddy"><cstring>txtComando</cstring></property>
+    </widget></item>
+    <item><widget class="QPlainTextEdit" name="txtComando">
+     <property name="font"><font><family>Consolas</family></font></property>
+     <property name="minimumSize"><size><width>0</width><height>250</height></size></property>
+     <property name="tabChangesFocus"><bool>false</bool></property>
+    </widget></item>
+    <item><layout class="QHBoxLayout" name="layoutExecutar">
+     <item><widget class="QPushButton" name="btnLimpar">
+      <property name="minimumSize"><size><width>160</width><height>31</height></size></property>
+      <property name="text"><string>Limpar</string></property>
+     </widget></item>
+     <item><widget class="QPushButton" name="btnColar">
+      <property name="minimumSize"><size><width>160</width><height>31</height></size></property>
+      <property name="text"><string>Colar</string></property>
+     </widget></item>
+     <item><spacer name="espacoExecutar"><property name="orientation"><enum>Qt::Horizontal</enum></property>
+      <property name="sizeHint" stdset="0"><size><width>40</width><height>20</height></size></property>
+     </spacer></item>
+     <item><widget class="QPushButton" name="btnExecutar">
+      <property name="minimumSize"><size><width>160</width><height>31</height></size></property>
+      <property name="text"><string>Executar</string></property>
+     </widget></item>
+    </layout></item>
+    <item><widget class="QLabel" name="labelRetorno">
+     <property name="text"><string>Resultados e mensagens:</string></property>
+     <property name="buddy"><cstring>txtRetorno</cstring></property>
+    </widget></item>
+    <item><widget class="QPlainTextEdit" name="txtRetorno">
+     <property name="font"><font><family>Consolas</family></font></property>
+     <property name="lineWrapMode"><enum>QPlainTextEdit::NoWrap</enum></property>
+     <property name="horizontalScrollBarPolicy"><enum>Qt::ScrollBarAsNeeded</enum></property>
+     <property name="verticalScrollBarPolicy"><enum>Qt::ScrollBarAsNeeded</enum></property>
+     <property name="minimumSize"><size><width>0</width><height>250</height></size></property>
+     <property name="readOnly"><bool>true</bool></property>
+    </widget></item>
+   </layout>
+  </widget>
+  <widget class="QMenuBar" name="menubar">
+   <property name="geometry">
+    <rect>
+     <x>0</x>
+     <y>0</y>
+     <width>1090</width>
+     <height>33</height>
+    </rect>
+   </property>
+   <widget class="QMenu" name="menuInicial">
+    <property name="title">
+     <string>Inicial</string>
+    </property>
+    <addaction name="actionInicio"/>
+    <addaction name="separator"/>
+    <addaction name="actionSair"/>
+   </widget>
+   <widget class="QMenu" name="menuTabelas">
+    <property name="title">
+     <string>Tabelas</string>
+    </property>
+    <addaction name="actionAlbuns"/>
+    <addaction name="actionArtistas"/>
+    <addaction name="actionGeneros"/>
+    <addaction name="actionHistoricoReproducao"/>
+    <addaction name="actionMusicas"/>
+    <addaction name="actionPlaylists"/>
+    <addaction name="actionMusicasPlaylist"/>
+    <addaction name="actionUsuarios"/>
+   </widget>
+   <widget class="QMenu" name="menuConstrutores">
+    <property name="title">
+     <string>Construtores</string>
+    </property>
+    <addaction name="actionBlocos"/>
+    <addaction name="actionTerminal"/>
+   </widget>
+   <addaction name="menuInicial"/>
+   <addaction name="menuTabelas"/>
+   <addaction name="menuConstrutores"/>
+  </widget>
+  <widget class="QStatusBar" name="statusbar"/>
+  <action name="actionBlocos">
+   <property name="text">
+    <string>Blocos</string>
+   </property>
+  </action>
+  <action name="actionTerminal">
+   <property name="text">
+    <string>Terminal</string>
+   </property>
+  </action>
+  <action name="actionSair">
+   <property name="text">
+    <string>Sair</string>
+   </property>
+  </action>
+  <action name="actionInicio">
+   <property name="text">
+    <string>Início</string>
+   </property>
+  </action>
+  <action name="actionAlbuns">
+   <property name="text">
+    <string>Álbuns</string>
+   </property>
+  </action>
+  <action name="actionArtistas">
+   <property name="text">
+    <string>Artistas</string>
+   </property>
+  </action>
+  <action name="actionGeneros">
+   <property name="text">
+    <string>Gêneros</string>
+   </property>
+  </action>
+  <action name="actionHistoricoReproducao">
+   <property name="text">
+    <string>Histórico de Reprodução</string>
+   </property>
+  </action>
+  <action name="actionMusicas">
+   <property name="text">
+    <string>Músicas</string>
+   </property>
+  </action>
+  <action name="actionPlaylists">
+   <property name="text">
+    <string>Playlists</string>
+   </property>
+  </action>
+  <action name="actionMusicasPlaylist">
+   <property name="text">
+    <string>Músicas da Playlist</string>
+   </property>
+  </action>
+  <action name="actionUsuarios">
+   <property name="text">
+    <string>Usuários</string>
+   </property>
+  </action>
+ </widget>
+ <resources/>
+ <connections/>
+</ui>

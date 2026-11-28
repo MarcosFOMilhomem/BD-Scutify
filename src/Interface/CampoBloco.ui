@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>CampoBloco</class>
+ <widget class="QWidget" name="CampoBloco">
+  <property name="geometry"><rect><x>0</x><y>0</y><width>210</width><height>65</height></rect></property>
+  <layout class="QVBoxLayout" name="layoutCampo">
+   <property name="leftMargin"><number>0</number></property>
+   <property name="topMargin"><number>0</number></property>
+   <property name="rightMargin"><number>0</number></property>
+   <property name="bottomMargin"><number>0</number></property>
+   <property name="spacing"><number>3</number></property>
+   <item><layout class="QHBoxLayout" name="layoutRotulo">
+    <item><widget class="QLabel" name="labelCampo">
+     <property name="text"><string>Campo</string></property>
+    </widget></item>
+    <item><widget class="QComboBox" name="comboModoCampo">
+     <property name="minimumSize"><size><width>95</width><height>22</height></size></property>
+     <property name="toolTip"><string>Literal: aspas e escape automáticos. Expressão SQL: texto sem aspas. Coluna: referência dos metadados. Em IN, informe o conteúdo da lista ou subconsulta sem os parênteses externos.</string></property>
+    </widget></item>
+   </layout></item>
+   <item><widget class="QStackedWidget" name="pilhaCampo">
+    <property name="currentIndex"><number>0</number></property>
+    <widget class="QWidget" name="paginaComboCampo">
+     <layout class="QVBoxLayout" name="layoutpaginaComboCampo">
+      <property name="leftMargin"><number>0</number></property>
+      <property name="topMargin"><number>0</number></property>
+      <property name="rightMargin"><number>0</number></property>
+      <property name="bottomMargin"><number>0</number></property>
+      <item><widget class="QComboBox" name="comboCampo">
+       <property name="font"><font><family>Consolas</family></font></property>
+       <property name="minimumSize"><size><width>80</width><height>27</height></size></property>
+       <property name="editable"><bool>true</bool></property>
+       <property name="insertPolicy"><enum>QComboBox::NoInsert</enum></property>
+       <property name="sizeAdjustPolicy"><enum>QComboBox::AdjustToMinimumContentsLengthWithIcon</enum></property>
+      </widget></item>
+     </layout>
+    </widget>
+    <widget class="QWidget" name="paginaDataCampo">
+     <layout class="QVBoxLayout" name="layoutpaginaDataCampo">
+      <property name="leftMargin"><number>0</number></property>
+      <property name="topMargin"><number>0</number></property>
+      <property name="rightMargin"><number>0</number></property>
+      <property name="bottomMargin"><number>0</number></property>
+      <item><widget class="QDateEdit" name="dataCampo">
+       <property name="font"><font><family>Consolas</family></font></property>
+       <property name="minimumSize"><size><width>80</width><height>27</height></size></property>
+       <property name="calendarPopup"><bool>true</bool></property>
+       <property name="displayFormat"><string>yyyy-MM-dd</string></property>
+      </widget></item>
+     </layout>
+    </widget>
+    <widget class="QWidget" name="paginaDataHoraCampo">
+     <layout class="QVBoxLayout" name="layoutpaginaDataHoraCampo">
+      <property name="leftMargin"><number>0</number></property>
+      <property name="topMargin"><number>0</number></property>
+      <property name="rightMargin"><number>0</number></property>
+      <property name="bottomMargin"><number>0</number></property>
+      <item><widget class="QDateTimeEdit" name="dataHoraCampo">
+       <property name="font"><font><family>Consolas</family></font></property>
+       <property name="minimumSize"><size><width>80</width><height>27</height></size></property>
+       <property name="calendarPopup"><bool>true</bool></property>
+       <property name="displayFormat"><string>yyyy-MM-dd HH:mm:ss</string></property>
+      </widget></item>
+     </layout>
+    </widget>
+   </widget></item>
+  </layout>
+ </widget>
+ <resources/>
+ <connections/>
+</ui>

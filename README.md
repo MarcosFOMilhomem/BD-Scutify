@@ -33,8 +33,9 @@ já definidas no ambiente têm precedência sobre o arquivo.
 - `src/Banco/conexao.py`: configuração e criação das conexões.
 - `src/Operacoes/tabela.py`: execução parametrizada, transações e fechamento.
 - Demais módulos de entidade em `src/Operacoes`: SQL manual de CRUD.
-- `src/Interface/gerenciador_janelas.py`: registro das nove telas, navegação,
+- `src/Interface/gerenciador_janelas.py`: registro das onze telas, navegação,
   confirmação de saída e destruição controlada.
+- `src/Interface/layout_janelas.py`: adaptação visual dos formulários ao redimensionamento.
 - `src/Interface/janelas/crud_janela.py`: fluxo visual comum de CRUD.
 - Controladores específicos: campos, validações e adaptação dos parâmetros.
 - `src/Interface/*.ui`: layouts editáveis no Qt Designer, menus e ações.
@@ -43,10 +44,141 @@ já definidas no ambiente têm precedência sobre o arquivo.
 
 As telas chamam as operações próprias, que enviam SQL pelo driver ao PostgreSQL.
 O código ainda usa tuplas posicionais e mantém validações nos controladores.
-As nove janelas são reutilizadas; todas as transições passam por `abrir`.
-O menu da própria tela fica desabilitado. Inserções e edições em andamento exigem
-confirmação antes do descarte. A saída remove filtros e referências antes da
+As onze janelas são reutilizadas; todas as transições passam por `abrir`.
+A primeira tela usa `showMaximized()` e a navegação mantém esse estado. Se o usuário
+restaurar a janela, as próximas telas respeitam o tamanho e a posição restaurados.
+Cabeçalhos nativos, menus e botões de minimizar, restaurar/maximizar e fechar são
+preservados. Apenas uma janela de conteúdo permanece visível.
+
+Ao reutilizar uma tela oculta maximizada, o gerenciador chama diretamente
+`showMaximized()`. Não força `WindowNoState` nem aplica `normalGeometry()` nesse
+caminho: no Windows, essa combinação deixava o HWND maximizado e o QWidget com
+o tamanho restaurado, reduzindo também o centralWidget e deixando áreas sem
+conteúdo. A geometria normal é transferida somente depois de `showNormal()`,
+quando o usuário está navegando em modo restaurado. Os layouts e divisores
+acompanham os eventos normais do Qt, sem redimensionamento artificial do conteúdo.
+
+O gerenciador remove em execução os limites fixos das janelas. Os arquivos `.ui`
+dos cadastros e do Terminal permanecem intactos: formulários com posições absolutas
+recebem uma grade baseada na disposição do Designer, com tabelas expansíveis e
+rolagem quando o espaço não for suficiente. A imagem inicial mantém sua proporção;
+os campos multilinha aproveitam o espaço disponível. Essa adaptação é exclusivamente
+visual e não altera os controladores de operações.
+O menu da própria tela fica desabilitado. A navegação oculta a tela anterior e
+preserva formulários em edição; a confirmação de descarte ocorre ao encerrar,
+incluindo formulários em janelas ocultas. A saída remove filtros e referências antes da
 exclusão das janelas. Alterações de relacionamentos são recarregadas no destino.
+
+O menu `Construtores`, após `Tabelas`, abre `Blocos` e `Terminal` pelo mesmo
+fluxo global de navegação. Apenas uma janela de conteúdo fica visível por vez,
+com título nativo e menus completos. As interfaces próprias (`BlocosJanela.ui`
+e `TerminalJanela.ui`) continuam editáveis no Qt Designer.
+
+### Terminal PostgreSQL
+
+`src/Operacoes/terminal.py` reutiliza `src/Banco/conexao.conectar`, sem alterar o
+executor de CRUD. A sessão é criada no primeiro comando e permanece aberta até
+o encerramento da aplicação. O texto integral do `QPlainTextEdit` é enviado ao
+PostgreSQL em uma única chamada, sem filtros, divisão em ponto e vírgula ou
+reescrita. As permissões são as do usuário configurado no banco.
+
+O servidor controla as transações: comandos isolados usam autocommit e
+`BEGIN`, `COMMIT`, `ROLLBACK` e savepoints explícitos podem abranger vários
+cliques em Executar. Após erro numa transação abortada, o Terminal envia
+`ROLLBACK` para permitir novos comandos, informa essa reversão e preserva a
+mensagem original do PostgreSQL. Ao encerrar a sessão, transações pendentes são
+descartadas. Avisos, status, nomes das colunas, linhas e valores NULL aparecem
+na área de retorno, somente leitura; o texto digitado permanece intacto.
+
+Múltiplas instruções são aceitas integralmente, inclusive blocos com `$$`.
+O psycopg2 disponibiliza somente o resultado da última instrução de cada envio;
+para visualizar cada consulta separadamente, execute-as em envios separados.
+Isso evita interpretar ou alterar o SQL. Comandos que exigem protocolo de
+streaming, como `COPY ... FROM STDIN`, não têm fluxo de dados interativo nesta
+interface. A execução segue o fluxo síncrono já utilizado pelos cadastros.
+
+### Construtor de Blocos SQL
+
+`src/Operacoes/blocos.py` centraliza o catálogo de comandos, os tipos de editor,
+as fontes de sugestões e a construção textual. Para ampliar o catálogo, adicione
+uma `DefinicaoBloco`; não é preciso criar uma classe por comando.
+
+A janela usa um QSplitter horizontal, inicialmente com 60% da largura para o
+construtor e 40% para prévia/resultados. À esquerda ficam metadados, blocos, Limpar
+e Executar; à direita há um QSplitter vertical com a prévia, Copiar SQL e resultados.
+Ambos os divisores podem ser arrastados e suas posições são preservadas ao navegar.
+Os blocos usam margens compactas e controles com altura natural; os campos ficam
+lado a lado quando cabem e passam a outras linhas em regiões estreitas. Os botões
+de inserção são menores, preservando os labels e a legibilidade.
+
+A janela oferece inserção antes, entre e depois dos blocos, remoção individual,
+Limpar, prévia somente leitura, Copiar SQL e Executar. Não há limite configurado
+de quantidade ou repetição. Os editores podem ser texto simples, multilinha ou
+ComboBox editável; trocar o comando preserva o valor digitado. Os modelos
+`BlocosJanela.ui`, `BlocoSQL.ui`, `CampoBloco.ui` e `InserirBloco.ui` podem ser
+editados no Qt Designer.
+
+Cada fragmento contém o prefixo do catálogo e seu valor, na ordem visual, com
+uma quebra de linha entre blocos. `SQL Livre` contribui apenas com seu texto.
+Os campos estruturados geram seus separadores, identificadores e literais SQL;
+os campos de Texto livre e o bloco SQL Livre preservam o texto sem reescrita.
+Terminadores entre instruções independentes devem ser preenchidos pelo usuário.
+Nenhum comando é reorganizado ou tem sua ordem corrigida; o PostgreSQL faz a
+validação final.
+
+Ao abrir Blocos e ao clicar em Atualizar metadados, os catálogos do PostgreSQL
+fornecem tabelas, colunas, views, índices, funções e bancos acessíveis,
+incluindo funções nativas e agregações do `pg_catalog`.
+Os nomes de objetos são qualificados pelo esquema, com identificadores escapados
+pelo próprio PostgreSQL nas sugestões. Valores editáveis e os modos de
+expressão/texto livre permitem aliases, funções e subconsultas. A atualização mantém o conteúdo dos
+blocos; falhas mantêm as sugestões anteriores e o erro original fica na dica do
+indicador de metadados. Tabelas e views de esquemas internos não são sugeridas.
+
+`BlocosJanela` reutiliza os métodos de execução e apresentação de `TerminalJanela`,
+sem modificar seus arquivos. Os comandos usam `Terminal` de `terminal.py`, incluindo
+transações, erros, recuperação e a mesma tabela monoespaçada. A consulta de
+metadados usa outra instância desse executor para não confirmar nem reverter uma
+transação do construtor. Blocos, prévia, resultados e sessões são preservados na
+navegação e liberados ao encerrar. Limpar remove os blocos, preservando os resultados.
+
+### Campos inteligentes
+
+O catálogo define estruturas reutilizáveis em `src/Operacoes/campos_blocos.py`.
+`WHERE`, `AND` e `OR` compartilham Variável / Comparador / Valor; `ON` usa a mesma
+estrutura com referência a coluna como modo inicial do valor. A variável e o
+comparador são seletores não editáveis. Os tipos reais do PostgreSQL determinam
+os operadores disponíveis, o seletor de data/hora, o seletor TRUE/FALSE e os
+campos numéricos ou textuais. BETWEEN exibe dois valores; IS NULL não exibe valor;
+IN aceita uma lista de literais ou uma subconsulta no modo Expressão SQL.
+
+Há campos próprios para FROM/JOIN/UPDATE/DELETE FROM (relação e alias), SET,
+ORDER BY, GROUP BY, LIMIT/OFFSET e ALTER TABLE. ALTER TABLE inclui ADD COLUMN,
+DROP COLUMN, ALTER COLUMN TYPE, RENAME COLUMN e RENAME TO. Os demais comandos
+mantêm seus editores livres. O seletor Campos / Texto livre permite usar qualquer
+fragmento personalizado também nos comandos estruturados; fragmentos já fornecidos
+como texto continuam nesse modo. Mudar de comando, comparador ou modo mantém os
+campos não afetados e restaura os valores dos modos de valor já preenchidos.
+
+Os valores têm modos explícitos: Literal aplica aspas/escape conforme o tipo;
+Expressão SQL mantém a expressão sem aspas; Coluna seleciona uma referência dos
+metadados. No IN, informe o conteúdo sem parênteses externos; listas textuais
+podem usar aspas simples para incluir vírgulas (`'a,b', 'O''Brien'`).
+Referências a colunas e identificadores são escapados separadamente dos literais.
+Identificadores UTF-8 sem aspas normalizam apenas letras ASCII, preservando nomes
+e aliases acentuados conforme o PostgreSQL; identificadores entre aspas mantêm a caixa.
+
+Relações simples dos blocos FROM/JOIN/UPDATE/DELETE FROM delimitam as colunas
+oferecidas, incluindo seus aliases. Colunas homônimas continuam distintas pela
+relação/alias. Relações SQL complexas e SQL Livre permanecem textuais, sem tentativa
+de interpretar suas expressões ou inferir colunas derivadas.
+
+As sugestões de valores usam no máximo 200 registros na amostra e retornam até
+30 valores distintos. Chaves estrangeiras sugerem IDs da tabela referenciada.
+Colunas identificadas como senha (`senha`, `password`, `passwd`, `pwd` e variações)
+não são consultadas para valores. Atualizar metadados renova também o cache das
+sugestões, preservando entradas personalizadas. Essas consultas usam a sessão de
+metadados, sem interferir na transação dos comandos construídos.
 
 ## Recursos gráficos
 
@@ -68,25 +200,61 @@ O ícone usa o mesmo recurso Qt; não depende do diretório de execução.
 ```
 
 Os testes utilizam widgets Qt reais e persistência simulada isolada. Cobrem as
-72 transições, CRUD das oito entidades, chave composta, relacionamentos, proteção
+110 transições, cabeçalhos nativos no Windows, CRUD das oito entidades, chave composta, relacionamentos, proteção
 de formulários, eventos pendentes, destruição e finalização do interpretador.
-O teste de ícone usa o backend Windows nesse sistema. Para repetir os cenários
-de ciclo de vida no backend nativo Windows:
+O teste de ícone usa o backend Windows nesse sistema.
+`test_redimensionamento.py` verifica as onze janelas no backend nativo, os estilos
+de cabeçalho e redimensionamento do Windows, maximização, restauração, navegação,
+proporções e preservação dos divisores, disposição dos campos e controles sem
+rolagem horizontal dos blocos em 640x480, 800x600, 1024x768 e 1366x768.
+O teste de geometria real repete dez acessos a cada tela e dez ciclos alternando
+estados, compara o cliente nativo Win32 com QWindow e QWidget e verifica a área
+útil do centralWidget, o canvas das áreas roláveis e a extensão dos QSplitters.
+Assim, `isMaximized()` sozinho não pode esconder uma divergência de dimensões.
+
+Para repetir os cenários de ciclo de vida no backend nativo Windows:
 
 ```powershell
 $env:SCUTIFY_TEST_PLATFORM = "windows"
 .venv/Scripts/python.exe -B -m unittest discover -s tests -p test_ciclo_vida.py -v
 ```
 
-Esses testes não comprovam execução do SQL num PostgreSQL real. Testes de escrita
-reais devem usar um banco isolado.
+Por padrão, os testes não conectam ao banco da aplicação. Para testar SQL real,
+há uma suíte que cria e encerra seu próprio cluster PostgreSQL temporário,
+escutando apenas em localhost numa porta livre, sem usar o banco do `.env`:
+
+```powershell
+$env:PYTHON_DOTENV_DISABLED = "1"
+$env:SCUTIFY_TEST_POSTGRES = "1"
+# Opcional, se os binários não estiverem no PATH ou no local padrão do PostgreSQL 18:
+# $env:SCUTIFY_POSTGRES_BIN = "C:/Program Files/PostgreSQL/18/bin"
+.venv/Scripts/python.exe -B -m unittest discover -s tests -p test_terminal.py -v
+```
+
+Essa suíte verifica DDL, DML, DQL, DCL, TCL, múltiplas instruções, avisos, erros
+originais e recuperação da mesma sessão após falha. `test_blocos.py` cobre a
+montagem e a interface; `test_blocos_postgres.py` testa os comandos gerados pela
+interface, JOINs repetidos, LIKE/ILIKE, agregações, subconsultas, funções, triggers
+e atualização real dos metadados. `test_campos_blocos.py` e
+`test_campos_blocos_postgres.py` verificam os 17 comparadores, dependências de
+campos, tipos, aliases, literais, listas, subconsultas, FK, limites de sugestões,
+proteção de senhas, UPDATE/SET e as operações de ALTER TABLE. O ciclo do cluster
+descartável é compartilhado
+em `tests/postgres_temporario.py`; o servidor é validado pelo diretório de dados,
+porta, usuário e banco antes de criar objetos, e é removido ao final.
+
+Para executar todas as verificações, mantendo as variáveis de isolamento acima:
+
+```powershell
+.venv/Scripts/python.exe -B -m unittest discover -s tests -v
+```
 
 ## Auxiliares preservados e decisões da poda
 
 | Componente | Classificação | Decisão e evidência |
 | --- | --- | --- |
 | Controladores, operações e métodos abstratos | UTILIZADO | Chamados por herança, sinais, callbacks e registro central. |
-| Nove `.ui`, widgets visuais, menus e ações | UTILIZADO | Carregamento por QUiLoader, findChild e conexões de sinais. |
+| Janelas e modelos `.ui`, widgets visuais, menus e ações | UTILIZADO | Carregamento por QUiLoader, findChild e conexões de sinais. |
 | Logo, `.qrc` e módulo de recursos gerado | UTILIZADO | Recurso da tela inicial e ícone global. |
 | `python-dotenv` | UTILIZADO | `load_dotenv()` mantém a configuração local existente. Removê-lo alteraria esse contrato. |
 | `maintest.py` | INDETERMINADO quanto à necessidade | Roteiro manual fora do fluxo principal. Insere, altera, exclui e imprime registros; executar somente apontando o `.env` para banco de testes. |

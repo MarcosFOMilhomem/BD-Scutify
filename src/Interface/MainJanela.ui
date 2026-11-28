@@ -81,10 +81,28 @@
     <addaction name="actionMusicasPlaylist"/>
     <addaction name="actionUsuarios"/>
    </widget>
+   <widget class="QMenu" name="menuConstrutores">
+    <property name="title">
+     <string>Construtores</string>
+    </property>
+    <addaction name="actionBlocos"/>
+    <addaction name="actionTerminal"/>
+   </widget>
    <addaction name="menuInicial"/>
    <addaction name="menuTabelas"/>
+   <addaction name="menuConstrutores"/>
   </widget>
   <widget class="QStatusBar" name="statusbar"/>
+  <action name="actionBlocos">
+   <property name="text">
+    <string>Blocos</string>
+   </property>
+  </action>
+  <action name="actionTerminal">
+   <property name="text">
+    <string>Terminal</string>
+   </property>
+  </action>
   <action name="actionSair">
    <property name="text">
     <string>Sair</string>
