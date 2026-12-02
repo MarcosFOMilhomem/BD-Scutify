@@ -38,6 +38,9 @@ class PlaylistJanela(CrudJanela):
                     f"Componente não encontrado: {nome}"
                 )
 
+        # Valores aceitos pela restrição ck_playlist_visibilidade.
+        self.txt_visibilidade.setPlaceholderText("Pública ou Privada")
+
         self.operacoes_usuario = Usuario()
 
         super().__init__(

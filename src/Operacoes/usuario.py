@@ -1,3 +1,4 @@
+from src.Operacoes.senha import proteger_senha
 from src.Operacoes.tabela import Tabela
 
 
@@ -16,7 +17,8 @@ class Usuario(Tabela):
             VALUES (%s, %s, %s, %s, %s, CURRENT_TIMESTAMP);
         """
 
-        self.executar(sql, dados)
+        nome, email, senha, *restante = dados
+        self.executar(sql, (nome, email, proteger_senha(senha), *restante))
 
     def selecionar(self, condicao=None, parametros=None):
         sql = """
@@ -51,7 +53,8 @@ class Usuario(Tabela):
             WHERE id_usuario = %s;
         """
 
-        self.executar(sql, dados)
+        nome, email, senha, *restante = dados
+        self.executar(sql, (nome, email, proteger_senha(senha), *restante))
 
     def deletar(self, condicao, parametros=None):
         sql = """

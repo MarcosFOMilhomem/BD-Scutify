@@ -27,6 +27,25 @@ já definidas no ambiente têm precedência sobre o arquivo.
 .venv/Scripts/python.exe main.py
 ```
 
+## Projeto do banco
+
+- [Minimundo](docs/minimundo.md), [modelagem ER e relacional](docs/modelagem.md),
+  [normalização](docs/normalizacao.md) e [roteiro da apresentação](docs/roteiro_apresentacao.md).
+- `sql/01_restricoes.sql`: `CHECK`, `UNIQUE` e índices.
+- `sql/02_dados.sql`: dados fictícios para todas as tabelas.
+- `sql/03_visoes.sql`: 10 visões e 10 visões materializadas.
+- `sql/04_funcoes_gatilhos.sql`: função, procedimento e gatilho.
+- `sql/05_consultas.sql`: um exemplo por recurso SQL.
+
+Para montar tudo em um banco vazio, em vez de aplicar só o `BD-Scutify.sql`:
+
+```powershell
+& "C:/Program Files/PostgreSQL/18/bin/createdb.exe" -U postgres BD-Scutify
+& "C:/Program Files/PostgreSQL/18/bin/psql.exe" -U postgres -d BD-Scutify -f sql/instalar.sql
+```
+
+As senhas dos usuários são gravadas com scrypt (`src/Operacoes/senha.py`).
+
 ## Organização e fluxo
 
 - `main.py`: aplicação Qt, ícone global e identificação no Windows.
@@ -39,7 +58,7 @@ já definidas no ambiente têm precedência sobre o arquivo.
 - `src/Interface/janelas/crud_janela.py`: fluxo visual comum de CRUD.
 - Controladores específicos: campos, validações e adaptação dos parâmetros.
 - `src/Interface/*.ui`: layouts editáveis no Qt Designer, menus e ações.
-- `BD-Scutify.sql`: fonte única da estrutura do banco.
+- `BD-Scutify.sql`: estrutura das tabelas; `sql/` complementa com restrições, dados e visões.
 - `tests/`: testes de navegação, ciclo de vida e ícone.
 
 As telas chamam as operações próprias, que enviam SQL pelo driver ao PostgreSQL.
