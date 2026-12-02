@@ -10,6 +10,13 @@ from src.Operacoes.usuario import Usuario
 
 
 class PlaylistJanela(CrudJanela):
+    tela = "playlists"
+    capa = (1, 1, False)
+
+    def formatadores_tabela(self):
+        return {
+            4: self.nome_no_combo(self.combo_usuario)
+        }
 
     def __init__(self, janela):
         self.txt_nome = janela.findChild(

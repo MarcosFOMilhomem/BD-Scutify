@@ -1,14 +1,47 @@
 from PySide6.QtWidgets import (
+    QLabel,
     QMessageBox,
     QPushButton,
     QTableWidget,
     QTableWidgetItem,
-    QHeaderView,
     QAbstractItemView
 )
 
+from src.Interface.tabela_visual import estilizar_tabela
+from src.Interface.visual import CORES, TELAS, vestir_botao
+
 
 class CrudJanela:
+    # Chave em TELAS, definida por cada tela
+    tela = None
+
+    # Apresentação da tabela (ver estilizar_tabela)
+    capa = None
+    colunas_estreitas = (0,)
+
+    # estado: (Inserir, Pesquisar, Atualizar, Resetar, orientação)
+    TEXTOS = {
+        "inicial": (
+            "Inserir", "Pesquisar", "Atualizar", "Recarregar",
+            "Selecione uma linha para editar."
+        ),
+        "selecionado": (
+            "Inserir", "Pesquisar", "Atualizar", "Cancelar",
+            "Registro selecionado."
+        ),
+        "inserindo": (
+            "Salvar", "Pesquisar", "Atualizar", "Cancelar",
+            "Preencha os campos e clique em Salvar."
+        ),
+        "pesquisando": (
+            "Inserir", "Buscar", "Atualizar", "Cancelar",
+            "Preencha o campo liberado e clique em Buscar."
+        ),
+        "atualizando": (
+            "Inserir", "Pesquisar", "Salvar", "Cancelar",
+            "Altere os campos e clique em Salvar."
+        ),
+    }
 
     def __init__(self, janela, operacoes, nome_tabela,
                  colunas):
@@ -16,6 +49,8 @@ class CrudJanela:
         self.janela = janela
         self.operacoes = operacoes
         self.colunas = colunas
+        self.filtrado = False
+        self.subtitulo = None
 
         self.estado = "inicial"
         self.id_selecionado = None
@@ -41,8 +76,13 @@ class CrudJanela:
             QPushButton, "btnResetar"
         )
 
+        self.subtitulo = self.buscar(
+            QLabel, "subtituloTela"
+        )
+
         self.configurar_tabela()
         self.conectar_botoes()
+        self.atualizar_textos()
 
         self.tabela.itemSelectionChanged.connect(
             self.selecionar_registro
@@ -78,10 +118,11 @@ class CrudJanela:
             QAbstractItemView.EditTrigger.NoEditTriggers
         )
 
-        self.tabela.setAlternatingRowColors(True)
-
-        self.tabela.horizontalHeader().setSectionResizeMode(
-            QHeaderView.ResizeMode.Stretch
+        estilizar_tabela(
+            self.tabela,
+            self.formatadores_tabela(),
+            self.capa,
+            self.colunas_estreitas
         )
 
         self.tabela.clearSelection()
@@ -92,6 +133,70 @@ class CrudJanela:
         self.btn_atualizar.clicked.connect(self.atualizar)
         self.btn_deletar.clicked.connect(self.deletar)
         self.btn_resetar.clicked.connect(self.resetar)
+
+    # TEXTOS DA TELA
+
+    @property
+    def estado(self):
+        return self._estado
+
+    @estado.setter
+    def estado(self, valor):
+        self._estado = valor
+        self.atualizar_textos()
+
+    def atualizar_textos(self):
+        # O estado é definido antes de os componentes existirem
+        if self.subtitulo is None:
+            return
+
+        inserir, pesquisar, atualizar, resetar, orientacao = (
+            self.TEXTOS.get(
+                self.estado, self.TEXTOS["selecionado"]
+            )
+        )
+
+        self.btn_inserir.setText(inserir)
+        self.btn_pesquisar.setText(pesquisar)
+        self.btn_atualizar.setText(atualizar)
+        self.btn_resetar.setText(resetar)
+
+        salvando = self.estado == "atualizando"
+        vestir_botao(
+            self.btn_atualizar,
+            "principal" if salvando else "",
+            "editar",
+            CORES["sobre_verde" if salvando else "texto"]
+        )
+
+        quantidade = self.tabela.rowCount()
+        _, singular, plural, *_ = TELAS[self.tela]
+
+        if quantidade == 0 and self.estado == "inicial":
+            self.subtitulo.setText(
+                "Nada encontrado. Clique em Recarregar para ver tudo."
+                if self.filtrado else
+                "Nenhum registro ainda. Clique em Inserir para começar."
+            )
+            return
+
+        nome = singular if quantidade == 1 else plural
+        self.subtitulo.setText(
+            f"{quantidade} {nome}. {orientacao}"
+        )
+
+    def formatadores_tabela(self):
+        """Coluna -> função que muda só o texto exibido."""
+        return {}
+
+    @staticmethod
+    def nome_no_combo(combo):
+        """Exibe o nome relacionado no lugar do ID."""
+        def formatar(texto):
+            indice = combo.findData(int(texto))
+            return combo.itemText(indice) if indice >= 0 else texto
+
+        return formatar
 
     # ESTADOS
 
@@ -162,6 +267,7 @@ class CrudJanela:
                     )
 
             self.tabela.clearSelection()
+            self.filtrado = condicao is not None
             return True
 
         except Exception as erro:
@@ -174,6 +280,7 @@ class CrudJanela:
 
         finally:
             self.tabela.blockSignals(False)
+            self.atualizar_textos()
 
     def selecionar_registro(self):
         if self.estado not in (

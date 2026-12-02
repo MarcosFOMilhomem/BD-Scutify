@@ -13,6 +13,14 @@ from src.Operacoes.musica import Musica
 
 
 class HistoricoReproducaoJanela(CrudJanela):
+    tela = "historico"
+    capa = (2, 2, False)
+
+    def formatadores_tabela(self):
+        return {
+            1: self.nome_no_combo(self.combo_usuario),
+            2: self.nome_no_combo(self.combo_musica)
+        }
 
     def __init__(self, janela):
         self.combo_usuario = janela.findChild(

@@ -5,6 +5,8 @@ from src.Operacoes.genero import Genero
 
 
 class GeneroJanela(CrudJanela):
+    tela = "generos"
+    capa = (1, 1, False)
 
     def __init__(self, janela):
         self.txt_nome = janela.findChild(

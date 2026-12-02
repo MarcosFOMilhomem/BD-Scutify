@@ -54,7 +54,11 @@ As senhas dos usuários são gravadas com scrypt (`src/Operacoes/senha.py`).
 - Demais módulos de entidade em `src/Operacoes`: SQL manual de CRUD.
 - `src/Interface/gerenciador_janelas.py`: registro das onze telas, navegação,
   confirmação de saída e destruição controlada.
-- `src/Interface/layout_janelas.py`: adaptação visual dos formulários ao redimensionamento.
+- `src/Interface/layout_janelas.py`: organiza cabeçalho, ações, formulário e tabela de cada tela.
+- `src/Interface/visual.py`: cores, títulos, ícones e capas geradas (fonte única da identidade visual).
+- `src/Interface/tema.py` e `tema.qss`: tema escuro aplicado a toda a aplicação.
+- `src/Interface/barra_lateral.py`: navegação lateral, compacta em janelas estreitas.
+- `src/Interface/tabela_visual.py`: aparência das linhas; mostra nomes no lugar de IDs sem mudar os dados.
 - `src/Interface/janelas/crud_janela.py`: fluxo visual comum de CRUD.
 - Controladores específicos: campos, validações e adaptação dos parâmetros.
 - `src/Interface/*.ui`: layouts editáveis no Qt Designer, menus e ações.
@@ -145,7 +149,7 @@ Terminadores entre instruções independentes devem ser preenchidos pelo usuári
 Nenhum comando é reorganizado ou tem sua ordem corrigida; o PostgreSQL faz a
 validação final.
 
-Ao abrir Blocos e ao clicar em Atualizar metadados, os catálogos do PostgreSQL
+Ao abrir Blocos e ao clicar em Atualizar, os catálogos do PostgreSQL
 fornecem tabelas, colunas, views, índices, funções e bancos acessíveis,
 incluindo funções nativas e agregações do `pg_catalog`.
 Os nomes de objetos são qualificados pelo esquema, com identificadores escapados
@@ -195,11 +199,14 @@ de interpretar suas expressões ou inferir colunas derivadas.
 As sugestões de valores usam no máximo 200 registros na amostra e retornam até
 30 valores distintos. Chaves estrangeiras sugerem IDs da tabela referenciada.
 Colunas identificadas como senha (`senha`, `password`, `passwd`, `pwd` e variações)
-não são consultadas para valores. Atualizar metadados renova também o cache das
+não são consultadas para valores. O botão Atualizar renova também o cache das
 sugestões, preservando entradas personalizadas. Essas consultas usam a sessão de
 metadados, sem interferir na transação dos comandos construídos.
 
 ## Recursos gráficos
+
+Para mudar uma cor, edite `CORES` ou `TELAS` em `src/Interface/visual.py`. A fonte Outfit
+(licença OFL, em `src/Interface/fontes`) acompanha o projeto e não precisa ser instalada.
 
 A logo original é referenciada por `recursos.qrc` e incorporada em
 `recursos_rc.py`. Esse último arquivo é gerado pelo compilador de recursos Qt e

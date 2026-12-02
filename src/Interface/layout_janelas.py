@@ -1,62 +1,206 @@
-"""Adaptação visual das telas existentes, sem alterar seus controles ou operações."""
-from PySide6.QtCore import QObject, QEvent, Qt
+"""Organização visual das telas, preservando os nomes e as instâncias dos controles."""
+from PySide6.QtCore import QSize, Qt
 from PySide6.QtWidgets import (
-    QFrame, QGridLayout, QLabel, QPlainTextEdit, QScrollArea, QSizePolicy, QTableWidget, QVBoxLayout, QWidget,
+    QAbstractItemView, QFrame, QGridLayout, QHBoxLayout, QLabel, QLayout, QPlainTextEdit, QPushButton,
+    QScrollArea, QSizePolicy, QTableWidget, QVBoxLayout, QWidget,
 )
 
+from src.Interface.visual import CORES, TELAS, arredondar, capa_tela, icone, vestir_botao
 
-class ImagemAdaptavel(QObject):
-    def __init__(self, label):
-        super().__init__(label)
-        self.label = label
-        self.fonte = label.pixmap()
-        label.setScaledContents(False)
-        label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        label.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Ignored)
-        label.installEventFilter(self)
-
-    def eventFilter(self, objeto, evento):
-        if evento.type() == QEvent.Type.Resize:
-            self.label.setPixmap(self.fonte.scaled(
-                self.label.size(), Qt.AspectRatioMode.KeepAspectRatio,
-                Qt.TransformationMode.SmoothTransformation))
-        return False
-
-
-def adaptar_posicoes_absolutas(conteudo):
-    controles = conteudo.findChildren(QWidget, options=Qt.FindChildOption.FindDirectChildrenOnly)
-    if not controles:
-        return
-    if len(controles) == 1 and isinstance(controles[0], QLabel) and not controles[0].pixmap().isNull():
-        layout = QVBoxLayout(conteudo)
-        layout.setContentsMargins(16, 16, 16, 16)
-        layout.addWidget(controles[0])
-        ImagemAdaptavel(controles[0])
-        return
-    # As coordenadas do Designer definem a ordem e os spans da grade, não limites
-    # da janela. Os nomes e as próprias instâncias dos widgets são preservados.
-    retangulos = {controle: controle.geometry() for controle in controles}
-    xs = sorted({v for r in retangulos.values() for v in (r.left(), r.right() + 1)})
-    ys = sorted({v for r in retangulos.values() for v in (r.top(), r.bottom() + 1)})
-    layout = QGridLayout(conteudo)
-    layout.setContentsMargins(16, 16, 16, 16)
-    layout.setHorizontalSpacing(6)
-    layout.setVerticalSpacing(4)
-    for controle, r in retangulos.items():
-        coluna, linha = xs.index(r.left()), ys.index(r.top())
-        colunas, linhas = xs.index(r.right() + 1) - coluna, ys.index(r.bottom() + 1) - linha
-        layout.addWidget(controle, linha, coluna, linhas, colunas)
-        if isinstance(controle, QTableWidget):
-            controle.setMinimumSize(0, 140)
-            controle.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
-            for indice in range(linha, linha + linhas):
-                layout.setRowStretch(indice, ys[indice + 1] - ys[indice])
-        for indice in range(coluna, coluna + colunas):
-            layout.setColumnStretch(indice, xs[indice + 1] - xs[indice])
+# botão: (papel no tema, ícone, cor do ícone)
+BOTOES = {
+    "btnInserir": ("principal", "mais", CORES["sobre_verde"]),
+    "btnExecutar": ("principal", "tocar", CORES["sobre_verde"]),
+    "btnPesquisar": ("", "busca", CORES["texto"]),
+    "btnAtualizar": ("", "editar", CORES["texto"]),
+    "btnDeletar": ("perigo", "lixeira", CORES["perigo"]),
+    "btnResetar": ("discreto", "voltar", CORES["texto2"]),
+    "btnLimpar": ("discreto", "lixeira", CORES["texto2"]),
+    "btnColar": ("", "copiar", CORES["texto"]),
+    "btnCopiarSQL": ("", "copiar", CORES["texto"]),
+    "btnAtualizarMetadados": ("discreto", "voltar", CORES["texto2"]),
+}
+# Campos por linha do formulário conforme a quantidade de campos da tela.
+COLUNAS_FORMULARIO = {1: 1, 2: 2, 3: 3, 4: 4}
 
 
-def configurar_redimensionamento(janela, adaptar_conteudo=True):
-    janela.setMinimumSize(0, 0)
+def vestir_botoes(raiz):
+    for nome, (papel, traco, cor) in BOTOES.items():
+        botao = raiz.findChild(QPushButton, nome)
+        if botao is not None:
+            vestir_botao(botao, papel, traco, cor)
+            botao.setIconSize(QSize(18, 18))
+            botao.setCursor(Qt.CursorShape.PointingHandCursor)
+            botao.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
+
+
+def pintar_tela(conteudo, nome):
+    """Degradê da cor da tela até o painel, como uma página de playlist."""
+    conteudo.setObjectName("telaConteudo")
+    conteudo.setProperty("tela", True)
+    conteudo.setAttribute(Qt.WidgetAttribute.WA_StyledBackground)
+    conteudo.setStyleSheet(
+        "#telaConteudo { border-radius: 8px; background: qlineargradient(x1:0, y1:0, x2:0, y2:1, "
+        f"stop:0 {TELAS[nome][4]}, stop:0.55 {CORES['painel']}, stop:1 {CORES['painel']}); }}")
+
+
+def criar_cabecalho(nome, titulo=None, subtitulo="", capa=None):
+    cabecalho = QWidget()
+    cabecalho.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Maximum)
+    linha = QHBoxLayout(cabecalho)
+    linha.setContentsMargins(0, 0, 0, 0)
+    linha.setSpacing(20)
+    if capa is None:
+        capa = QLabel()
+        capa.setPixmap(capa_tela(nome, 104))
+    capa.setFixedSize(capa.pixmap().deviceIndependentSize().toSize())
+    titulo = titulo or QLabel()
+    titulo.setObjectName("tituloTela")
+    titulo.setText(TELAS[nome][0])
+    descricao = QLabel(subtitulo)
+    descricao.setObjectName("subtituloTela")
+    descricao.setWordWrap(True)
+    for texto in (titulo, descricao):
+        texto.setMinimumSize(0, 0)
+        texto.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
+    textos = QVBoxLayout()
+    textos.setSpacing(4)
+    textos.addStretch()
+    textos.addWidget(titulo)
+    textos.addWidget(descricao)
+    textos.addStretch()
+    linha.addWidget(capa)
+    linha.addLayout(textos, 1)
+    return cabecalho
+
+
+def criar_tela(conteudo):
+    layout = QVBoxLayout(conteudo)
+    layout.setContentsMargins(24, 24, 24, 16)
+    layout.setSpacing(16)
+    return layout
+
+
+def preparar_tabela(tabela):
+    tabela.setMinimumSize(0, 200)
+    tabela.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
+
+
+def organizar_cadastro(conteudo, nome):
+    """Cabeçalho, ações, formulário e tabela. O Designer define rótulos, campos e sua ordem."""
+    filhos = conteudo.findChildren(QWidget, options=Qt.FindChildOption.FindDirectChildrenOnly)
+    posicoes = {filho: filho.geometry() for filho in filhos}
+    tabela = next(f for f in filhos if isinstance(f, QTableWidget))
+    titulo = conteudo.findChild(QLabel, "label_7")
+    rotulos = [f for f in filhos if isinstance(f, QLabel) and f is not titulo]
+    campos = sorted((f for f in filhos if not isinstance(f, (QLabel, QPushButton, QTableWidget))),
+                    key=lambda campo: posicoes[campo].top())
+
+    layout = criar_tela(conteudo)
+    layout.addWidget(criar_cabecalho(nome, titulo))
+
+    acoes = QHBoxLayout()
+    acoes.setSpacing(8)
+    for nome_botao in ("btnInserir", "btnPesquisar", "btnAtualizar", "btnDeletar"):
+        acoes.addWidget(conteudo.findChild(QPushButton, nome_botao))
+    acoes.addStretch()
+    acoes.addWidget(conteudo.findChild(QPushButton, "btnResetar"))
+    layout.addLayout(acoes)
+
+    formulario = QFrame()
+    formulario.setObjectName("formulario")
+    grade = QGridLayout(formulario)
+    grade.setContentsMargins(16, 12, 16, 16)
+    grade.setHorizontalSpacing(16)
+    grade.setVerticalSpacing(4)
+    colunas = COLUNAS_FORMULARIO.get(len(campos), 3)
+    for indice, campo in enumerate(campos):
+        rotulo = min(rotulos, key=lambda r: abs(posicoes[r].top() - posicoes[campo].top()))
+        rotulo.setText(rotulo.text().rstrip(":"))
+        rotulo.setBuddy(campo)
+        campo.setMinimumWidth(0)
+        campo.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+        linha, coluna = divmod(indice, colunas)
+        grade.addWidget(rotulo, linha * 2, coluna)
+        grade.addWidget(campo, linha * 2 + 1, coluna)
+        grade.setColumnStretch(coluna, 1)
+    for anterior, seguinte in zip(campos, campos[1:]):
+        QWidget.setTabOrder(anterior, seguinte)
+    layout.addWidget(formulario)
+
+    preparar_tabela(tabela)
+    layout.addWidget(tabela, 1)
+
+
+def organizar_inicio(conteudo, nome):
+    """Saudação, atalhos para os cadastros e as músicas mais tocadas."""
+    logo = conteudo.findChild(QLabel, "label")
+    logo.setPixmap(arredondar(logo.pixmap(), 132, 8))
+    logo.setScaledContents(False)
+    layout = criar_tela(conteudo)
+    layout.addWidget(criar_cabecalho(nome, capa=logo, subtitulo="Sua música, do seu jeito."))
+
+    atalhos = QGridLayout()
+    atalhos.setSpacing(10)
+    destinos = [destino for destino, dados in TELAS.items() if dados[1]]
+    for indice, destino in enumerate(destinos):
+        titulo = TELAS[destino][0]
+        botao = QPushButton("Faixas" if destino == "musicas_playlist" else titulo)
+        botao.setToolTip(titulo)
+        botao.setObjectName(f"atalho_{destino}")
+        botao.setProperty("papel", "atalho")
+        botao.setIcon(capa_tela(destino, 48, 4))
+        botao.setIconSize(QSize(48, 48))
+        botao.setCursor(Qt.CursorShape.PointingHandCursor)
+        botao.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed)
+        atalhos.addWidget(botao, *divmod(indice, 4))
+        atalhos.setColumnStretch(indice % 4, 1)
+    layout.addLayout(atalhos)
+
+    secao = QLabel("Mais tocadas")
+    secao.setObjectName("tituloSecao")
+    tabela = QTableWidget()
+    tabela.setObjectName("tabelaMaisTocadas")
+    tabela.setSelectionMode(QAbstractItemView.SelectionMode.NoSelection)
+    tabela.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
+    tabela.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+    preparar_tabela(tabela)
+    layout.addWidget(secao)
+    layout.addWidget(tabela, 1)
+
+
+def organizar_terminal(conteudo, nome):
+    layout = conteudo.layout()
+    layout.setContentsMargins(24, 24, 24, 16)
+    layout.setSpacing(12)
+    titulo = conteudo.findChild(QLabel, "labelTerminal")
+    layout.removeWidget(titulo)
+    layout.insertWidget(0, criar_cabecalho(nome, titulo, "Escreva um comando e clique em Executar."))
+    for editor in conteudo.findChildren(QPlainTextEdit):
+        editor.setMinimumHeight(editor.fontMetrics().lineSpacing() * 4 + editor.frameWidth() * 2)
+        editor.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
+
+
+def organizar_blocos(janela):
+    central = janela.centralWidget()
+    central.layout().setContentsMargins(0, 0, 0, 0)
+    # Abre sem destacar um botão qualquer como se estivesse selecionado.
+    central.setFocusPolicy(Qt.FocusPolicy.ClickFocus)
+    central.setFocus()
+    janela.findChild(QVBoxLayout, "layoutListaBlocos").setContentsMargins(0, 4, 0, 4)
+    for painel in ("painelConstrutor", "painelPrevia", "painelRetorno"):
+        widget = janela.findChild(QWidget, painel)
+        widget.setAttribute(Qt.WidgetAttribute.WA_StyledBackground)
+        widget.layout().setContentsMargins(16, 14, 16, 14)
+    janela.findChild(QPushButton, "btnAtualizarMetadados").setToolTip("Recarregar as sugestões de tabelas e colunas")
+    janela.findChild(QWidget, "divisorPrincipal").setHandleWidth(8)
+    janela.findChild(QWidget, "divisorResultados").setHandleWidth(8)
+
+
+def configurar_redimensionamento(janela, nome):
+    # Mínimo fixo: a barra lateral só encolhe depois que a janela diminui.
+    janela.layout().setSizeConstraint(QLayout.SizeConstraint.SetNoConstraint)
+    janela.setMinimumSize(640, 480)
     janela.setMaximumSize(16777215, 16777215)
     flags = janela.windowFlags()
     flags &= ~(Qt.WindowType.FramelessWindowHint | Qt.WindowType.MSWindowsFixedSizeDialogHint)
@@ -64,18 +208,22 @@ def configurar_redimensionamento(janela, adaptar_conteudo=True):
               | Qt.WindowType.WindowMinimizeButtonHint | Qt.WindowType.WindowMaximizeButtonHint
               | Qt.WindowType.WindowCloseButtonHint)
     janela.setWindowFlags(flags)
-    if adaptar_conteudo:
+    janela.statusBar().hide()
+    vestir_botoes(janela)
+    if nome == "blocos":
+        organizar_blocos(janela)
+    else:
         conteudo = janela.takeCentralWidget()
-        if conteudo.layout() is None:
-            adaptar_posicoes_absolutas(conteudo)
-        else:
-            for editor in conteudo.findChildren(QPlainTextEdit):
-                editor.setMinimumHeight(editor.fontMetrics().lineSpacing() * 4 + editor.frameWidth() * 2)
-                editor.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
+        organizadores = {"inicio": organizar_inicio, "terminal": organizar_terminal}
+        organizadores.get(nome, organizar_cadastro)(conteudo, nome)
+        pintar_tela(conteudo, nome)
         rolagem = QScrollArea(janela)
         rolagem.setObjectName("areaConteudoResponsivo")
         rolagem.setFrameShape(QFrame.Shape.NoFrame)
         rolagem.setWidgetResizable(True)
         rolagem.setWidget(conteudo)
+        # Sem preenchimento automático, os cantos arredondados aparecem.
+        conteudo.setAutoFillBackground(False)
+        rolagem.viewport().setAutoFillBackground(False)
         janela.setCentralWidget(rolagem)
     janela.layout().activate()

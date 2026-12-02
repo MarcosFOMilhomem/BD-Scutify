@@ -145,7 +145,7 @@ class BlocoWidget(QObject):
             margens = self.janela.layout().contentsMargins()
             largura = self.janela.width() - margens.left() - margens.right()
             if self._compacto is False:
-                largura -= (self.painel_comando.minimumSizeHint().width() + self.remover.sizeHint().width()
+                largura -= (self.painel_comando.sizeHint().width() + self.remover.sizeHint().width()
                             + self.janela.layout().horizontalSpacing() * 2)
             self.dinamicos.reorganizar(largura)
             self.pagina_estruturada.layout().activate()

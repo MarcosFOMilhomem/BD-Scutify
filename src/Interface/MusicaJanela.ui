@@ -128,7 +128,7 @@
      </rect>
     </property>
     <property name="text">
-     <string>Titulo:</string>
+     <string>Título:</string>
     </property>
    </widget>
    <widget class="QLabel" name="label_2">
@@ -141,7 +141,7 @@
      </rect>
     </property>
     <property name="text">
-     <string>Duração:</string>
+     <string>Duração (segundos):</string>
     </property>
    </widget>
    <widget class="QLabel" name="label_3">
@@ -167,7 +167,7 @@
      </rect>
     </property>
     <property name="text">
-     <string>Album:</string>
+     <string>Álbum:</string>
     </property>
    </widget>
    <widget class="QLabel" name="label_7">
@@ -266,7 +266,7 @@
      </rect>
     </property>
     <property name="text">
-     <string>Arquivo de audio:</string>
+     <string>Arquivo de áudio:</string>
     </property>
    </widget>
    <widget class="QLineEdit" name="txtArqAudio">

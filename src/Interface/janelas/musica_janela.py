@@ -5,12 +5,23 @@ from PySide6.QtWidgets import (
 )
 
 from src.Interface.janelas.crud_janela import CrudJanela
+from src.Interface.visual import duracao
 from src.Operacoes.musica import Musica
 from src.Operacoes.album import Album
 from src.Operacoes.genero import Genero
 
 
 class MusicaJanela(CrudJanela):
+    tela = "musicas"
+    capa = (1, 4, False)
+    colunas_estreitas = (0, 2)
+
+    def formatadores_tabela(self):
+        return {
+            2: duracao,
+            4: self.nome_no_combo(self.combo_album),
+            5: self.nome_no_combo(self.combo_genero)
+        }
 
     def __init__(self, janela):
         self.txt_titulo = janela.findChild(

@@ -12,6 +12,8 @@ from PySide6.QtWidgets import (
 
 
 class UsuarioJanela(CrudJanela):
+    tela = "usuarios"
+    capa = (1, 1, True)
 
     def __init__(self, janela):
 

@@ -14,6 +14,13 @@ from src.Operacoes.artista import Artista
 
 
 class AlbumJanela(CrudJanela):
+    tela = "albuns"
+    capa = (1, 0, False)
+
+    def formatadores_tabela(self):
+        return {
+            4: self.nome_no_combo(self.combo_artista)
+        }
 
     def __init__(self, janela):
         self.txt_titulo = janela.findChild(

@@ -69,7 +69,7 @@
           <item>
            <widget class="QLabel" name="labelBlocos">
             <property name="text">
-             <string>Construtor de Blocos SQL:</string>
+             <string>Blocos SQL</string>
             </property>
            </widget>
           </item>
@@ -89,7 +89,7 @@
           <item>
            <widget class="QPushButton" name="btnAtualizarMetadados">
             <property name="text">
-             <string>Atualizar metadados</string>
+             <string>Atualizar</string>
             </property>
             <property name="minimumSize">
              <size>
@@ -230,7 +230,7 @@
          <item>
           <widget class="QLabel" name="labelPrevia">
            <property name="text">
-            <string>Pré-visualização SQL:</string>
+            <string>Prévia SQL</string>
            </property>
            <property name="buddy">
             <cstring>txtPrevia</cstring>
@@ -299,7 +299,7 @@
          <item>
           <widget class="QLabel" name="labelRetorno">
            <property name="text">
-            <string>Resultados e mensagens:</string>
+            <string>Resultados</string>
            </property>
            <property name="buddy">
             <cstring>txtRetorno</cstring>

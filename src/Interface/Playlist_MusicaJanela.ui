@@ -121,7 +121,7 @@
      </rect>
     </property>
     <property name="text">
-     <string>Data de cadastro:</string>
+     <string>Data de inclusão:</string>
     </property>
    </widget>
    <widget class="QLabel" name="label_7">

@@ -5,8 +5,9 @@ from functools import partial
 from PySide6.QtCore import QObject, QEvent, Qt, QTimer
 from PySide6.QtGui import QAction
 from PySide6.QtUiTools import QUiLoader
-from PySide6.QtWidgets import QApplication, QMessageBox
+from PySide6.QtWidgets import QApplication, QMessageBox, QPushButton
 
+from src.Interface.janelas.inicio_janela import InicioJanela
 from src.Interface.janelas.usuario_janela import UsuarioJanela
 from src.Interface.janelas.artista_janela import ArtistaJanela
 from src.Interface.janelas.genero_janela import GeneroJanela
@@ -17,6 +18,7 @@ from src.Interface.janelas.playlist_musica_janela import PlaylistMusicaJanela
 from src.Interface.janelas.historico_reproducao_janela import HistoricoReproducaoJanela
 from src.Interface.janelas.terminal_janela import TerminalJanela
 from src.Interface.janelas.blocos_janela import BlocosJanela
+from src.Interface.barra_lateral import BarraLateral
 from src.Interface.layout_janelas import configurar_redimensionamento
 import src.Interface.recursos_rc
 
@@ -25,7 +27,7 @@ class GerenciadorJanelas(QObject):
     TELAS = {
         "blocos": ("BlocosJanela.ui", "actionBlocos", BlocosJanela, ()),
         "terminal": ("TerminalJanela.ui", "actionTerminal", TerminalJanela, ()),
-        "inicio": ("MainJanela.ui", "actionInicio", None, ()),
+        "inicio": ("MainJanela.ui", "actionInicio", InicioJanela, ()),
         "usuarios": ("UsuarioJanela.ui", "actionUsuarios", UsuarioJanela, ()),
         "artistas": ("ArtistaJanela.ui", "actionArtistas", ArtistaJanela, ()),
         "generos": ("GeneroJanela.ui", "actionGeneros", GeneroJanela, ()),
@@ -66,7 +68,8 @@ class GerenciadorJanelas(QObject):
                     f"Erro ao carregar {arquivo}: {self.loader.errorString()}"
                 )
             self.janelas[nome] = janela
-            configurar_redimensionamento(janela, adaptar_conteudo=nome != "blocos")
+            configurar_redimensionamento(janela, nome)
+            BarraLateral(janela, nome, self.abrir)
             # São janelas de topo reutilizáveis, não filhas umas das outras.
             janela.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose, False)
             janela.destroyed.connect(partial(self._janela_destruida, nome))
@@ -94,6 +97,10 @@ class GerenciadorJanelas(QObject):
             if sair is None:
                 raise RuntimeError(f"Ação actionSair não encontrada em {origem}!")
             sair.triggered.connect(self.encerrar)
+        for destino in self.TELAS:
+            atalho = self.janelas["inicio"].findChild(QPushButton, f"atalho_{destino}")
+            if atalho is not None:
+                atalho.clicked.connect(partial(self.abrir, destino))
         self._menus_conectados = True
 
     def confirmar_saida(self):

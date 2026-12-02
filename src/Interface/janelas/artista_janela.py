@@ -5,6 +5,8 @@ from src.Interface.janelas.crud_janela import CrudJanela
 
 
 class ArtistaJanela(CrudJanela):
+    tela = "artistas"
+    capa = (1, 1, True)
 
     def __init__(self, janela):
         super().__init__(
