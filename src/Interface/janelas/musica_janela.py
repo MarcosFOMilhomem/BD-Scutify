@@ -293,17 +293,15 @@ class MusicaJanela(CrudJanela):
 
     # PESQUISA
 
-    def ativar_campo_pesquisa(self):
-        self.txt_titulo.setEnabled(True)
-
-    def texto_pesquisa(self):
-        return self.txt_titulo.text()
-
-    def parametros_pesquisa(self, texto):
-        return (
-            "titulo ILIKE %s",
-            (f"%{texto}%",)
-        )
+    def campos_pesquisa(self):
+        return [
+            (self.txt_titulo, "titulo"),
+            (self.txt_duracao, "duracao", "duracao"),
+            (self.txt_num_faixa, "numero_faixa", "numero"),
+            (self.txt_arq_audio, "arquivo_audio"),
+            (self.combo_album, "id_album"),
+            (self.combo_genero, "id_genero")
+        ]
 
     # DESCRIÇÃO E FOCO
 

@@ -86,14 +86,10 @@ class GeneroJanela(CrudJanela):
 
     # PESQUISA
 
-    def ativar_campo_pesquisa(self):
-        self.txt_nome.setEnabled(True)
-
-    def texto_pesquisa(self):
-        return self.txt_nome.text()
-
-    def parametros_pesquisa(self, texto):
-        return "nome ILIKE %s", (f"%{texto}%",)
+    def campos_pesquisa(self):
+        return [
+            (self.txt_nome, "nome")
+        ]
 
     # DESCRIÇÃO E FOCO
 

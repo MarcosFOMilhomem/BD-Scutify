@@ -206,17 +206,13 @@ class AlbumJanela(CrudJanela):
 
     # PESQUISA
 
-    def ativar_campo_pesquisa(self):
-        self.txt_titulo.setEnabled(True)
-
-    def texto_pesquisa(self):
-        return self.txt_titulo.text()
-
-    def parametros_pesquisa(self, texto):
-        return (
-            "titulo ILIKE %s",
-            (f"%{texto}%",)
-        )
+    def campos_pesquisa(self):
+        return [
+            (self.txt_titulo, "titulo"),
+            (self.date_lancamento, "data_lancamento"),
+            (self.txt_capa, "capa"),
+            (self.combo_artista, "id_artista")
+        ]
 
     # DESCRIÇÃO E FOCO
 

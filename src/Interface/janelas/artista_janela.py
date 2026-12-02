@@ -121,15 +121,10 @@ class ArtistaJanela(CrudJanela):
 
     # PESQUISA
 
-    def ativar_campo_pesquisa(self):
-        self.nome.setEnabled(True)
-        self.nome.setFocus()
-
-    def texto_pesquisa(self):
-        return self.nome.text()
-
-    def parametros_pesquisa(self, texto):
-        return (
-            "nome_artistico ILIKE %s",
-            (f"%{texto}%",)
-        )
+    def campos_pesquisa(self):
+        return [
+            (self.nome, "nome_artistico"),
+            (self.biografia, "biografia"),
+            (self.pais, "pais_origem"),
+            (self.foto, "foto")
+        ]

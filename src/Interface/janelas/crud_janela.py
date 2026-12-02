@@ -1,5 +1,8 @@
 from PySide6.QtWidgets import (
+    QComboBox,
+    QDateTimeEdit,
     QLabel,
+    QLineEdit,
     QMessageBox,
     QPushButton,
     QTableWidget,
@@ -9,6 +12,7 @@ from PySide6.QtWidgets import (
 
 from src.Interface.tabela_visual import estilizar_tabela
 from src.Interface.visual import CORES, TELAS, vestir_botao
+from src.Operacoes.pesquisa import condicao_pesquisa
 
 
 class CrudJanela:
@@ -35,7 +39,7 @@ class CrudJanela:
         ),
         "pesquisando": (
             "Inserir", "Buscar", "Atualizar", "Cancelar",
-            "Preencha o campo liberado e clique em Buscar."
+            "Preencha um ou mais campos e clique em Buscar."
         ),
         "atualizando": (
             "Inserir", "Pesquisar", "Salvar", "Cancelar",
@@ -51,6 +55,7 @@ class CrudJanela:
         self.colunas = colunas
         self.filtrado = False
         self.subtitulo = None
+        self.datas_pesquisa = {}
 
         self.estado = "inicial"
         self.id_selecionado = None
@@ -204,6 +209,7 @@ class CrudJanela:
         self.estado = "inicial"
         self.id_selecionado = None
 
+        self.modo_pesquisa(False)
         self.limpar_campos()
         self.ativar_campos(False)
 
@@ -378,7 +384,8 @@ class CrudJanela:
 
             self.limpar_campos()
             self.ativar_campos(False)
-            self.ativar_campo_pesquisa()
+            self.modo_pesquisa(True)
+            self.focar_campo_principal()
 
             self.bloquear_botoes("pesquisar")
             self.tabela.setEnabled(False)
@@ -387,24 +394,91 @@ class CrudJanela:
         if self.estado != "pesquisando":
             return
 
-        texto = self.texto_pesquisa().strip()
-
-        if not texto:
+        try:
+            condicao, parametros = condicao_pesquisa(
+                self.valores_pesquisa()
+            )
+        except ValueError as erro:
             QMessageBox.warning(
                 self.janela,
-                "Campo obrigatório",
-                "Digite um valor para pesquisar!"
+                "Pesquisa",
+                str(erro)
             )
             return
-
-        condicao, parametros = (
-            self.parametros_pesquisa(texto)
-        )
 
         if self.carregar_registros(
             condicao, parametros
         ):
             self.estado_inicial()
+
+    def modo_pesquisa(self, ativo):
+        """Libera os campos pesquisáveis; datas viram texto para poderem ficar vazias."""
+        for campo, *_ in self.campos_pesquisa():
+            if isinstance(campo, QDateTimeEdit):
+                if ativo and campo not in self.datas_pesquisa:
+                    self.datas_pesquisa[campo] = (
+                        self.criar_data_pesquisa(campo)
+                    )
+
+                texto = self.datas_pesquisa.get(campo)
+
+                if texto is not None:
+                    texto.clear()
+                    texto.setEnabled(ativo)
+                    texto.setVisible(ativo)
+                    campo.setVisible(not ativo)
+                continue
+
+            if isinstance(campo, QComboBox):
+                campo.setPlaceholderText(
+                    "Qualquer" if ativo else ""
+                )
+
+            if ativo:
+                campo.setEnabled(True)
+
+    @staticmethod
+    def criar_data_pesquisa(campo):
+        formulario = campo.parentWidget()
+        grade = formulario.layout()
+        texto = QLineEdit(formulario)
+        texto.setObjectName(f"pesquisa_{campo.objectName()}")
+        texto.setAccessibleName("Data para pesquisar")
+        texto.setPlaceholderText("dd/mm/aaaa, mm/aaaa ou aaaa")
+        texto.setToolTip(
+            "Um dia (20/01/2016), um mês (01/2016) ou um ano (2016)"
+        )
+        grade.addWidget(
+            texto,
+            *grade.getItemPosition(grade.indexOf(campo))
+        )
+        QLineEdit.setTabOrder(campo, texto)
+        return texto
+
+    def valores_pesquisa(self):
+        """(coluna, tipo, valor) de cada campo da pesquisa."""
+        valores = []
+
+        for campo, coluna, *tipo in self.campos_pesquisa():
+            if isinstance(campo, QDateTimeEdit):
+                valores.append((
+                    coluna, "data",
+                    self.datas_pesquisa[campo].text()
+                ))
+            elif isinstance(campo, QComboBox):
+                # Listas sem código próprio (plano) usam o texto
+                valor = campo.currentData()
+                valores.append((
+                    coluna, "exato",
+                    campo.currentText() if valor is None else valor
+                ))
+            else:
+                valores.append((
+                    coluna, tipo[0] if tipo else "texto",
+                    campo.text()
+                ))
+
+        return valores
 
     # ATUALIZAR
 
@@ -558,13 +632,8 @@ class CrudJanela:
     def parametros_id(self, id_registro):
         return (id_registro,)
 
-    def ativar_campo_pesquisa(self):
-        raise NotImplementedError
-
-    def texto_pesquisa(self):
-        raise NotImplementedError
-
-    def parametros_pesquisa(self, texto):
+    def campos_pesquisa(self):
+        """Lista de (campo, coluna) ou (campo, coluna, tipo)."""
         raise NotImplementedError
 
     def descricao_registro(self):

@@ -120,6 +120,13 @@ Isso evita interpretar ou alterar o SQL. Comandos que exigem protocolo de
 streaming, como `COPY ... FROM STDIN`, não têm fluxo de dados interativo nesta
 interface. A execução segue o fluxo síncrono já utilizado pelos cadastros.
 
+### Pesquisa nos cadastros
+
+`Pesquisar` libera todos os campos da tela, menos a senha. Os vazios são ignorados e os preenchidos
+se somam. Textos buscam por parte da palavra; listas e números, pelo valor exato; datas aceitam dia,
+mês ou ano. Cada tela declara seus campos em `campos_pesquisa`, e `src/Operacoes/pesquisa.py` monta a
+condição com parâmetros. Os testes ficam em `tests/test_pesquisa.py`.
+
 ### Blocos (visual)
 
 Consulta somente leitura com nomes do dia a dia: escolha o que mostrar, as colunas, filtros,

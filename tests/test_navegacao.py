@@ -66,7 +66,9 @@ class NavegacaoTest(unittest.TestCase):
                     termo = parametros[0].strip('%').lower()
                     resultado = [r for r in dados if termo in str(r[1]).lower()]
                 elif nome == 'PlaylistMusica':
-                    resultado = [r for r in dados if tuple(r[:len(parametros)]) == tuple(parametros)]
+                    # Playlist, música e ordem; o período da data é coberto em test_pesquisa.py.
+                    chave = tuple(parametros[:3])
+                    resultado = [r for r in dados if tuple(r[:len(chave)]) == chave]
                 elif 'id_usuario = %s' in sql and nome == 'HistoricoReproducao':
                     resultado = [r for r in dados if r[1] == parametros[0]]
                 else:
@@ -132,7 +134,7 @@ class NavegacaoTest(unittest.TestCase):
 
     def preencher(self, controlador):
         for campo in controlador.janela.findChildren(QLineEdit):
-            if campo.isEnabled() and not campo.isReadOnly(): campo.setText('2' if campo.objectName() in ('txtDuracao', 'txtNumFaixa', 'txtOrdem') else 'Teste')
+            if campo.isEnabled() and not campo.isReadOnly(): campo.setText('2000' if campo.objectName().startswith('pesquisa_') else '2' if campo.objectName() in ('txtDuracao', 'txtNumFaixa', 'txtOrdem') else 'Teste')
         for campo in controlador.janela.findChildren(QDateEdit):
             if campo.isEnabled(): campo.setDate(QDate(2000, 1, 1))
         for campo in controlador.janela.findChildren(QComboBox):

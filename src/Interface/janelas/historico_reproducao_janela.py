@@ -174,19 +174,12 @@ class HistoricoReproducaoJanela(CrudJanela):
 
     # PESQUISA
 
-    def ativar_campo_pesquisa(self):
-        self.combo_usuario.setEnabled(True)
-
-    def texto_pesquisa(self):
-        return self.combo_usuario.currentText()
-
-    def parametros_pesquisa(self, texto):
-        id_usuario = self.combo_usuario.currentData()
-
-        return (
-            "id_usuario = %s",
-            (id_usuario,)
-        )
+    def campos_pesquisa(self):
+        return [
+            (self.combo_usuario, "id_usuario"),
+            (self.combo_musica, "id_musica"),
+            (self.date_cadastro, "data_hora")
+        ]
 
     # OUTROS
 
