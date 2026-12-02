@@ -52,7 +52,7 @@ As senhas dos usuários são gravadas com scrypt (`src/Operacoes/senha.py`).
 - `src/Banco/conexao.py`: configuração e criação das conexões.
 - `src/Operacoes/tabela.py`: execução parametrizada, transações e fechamento.
 - Demais módulos de entidade em `src/Operacoes`: SQL manual de CRUD.
-- `src/Interface/gerenciador_janelas.py`: registro das onze telas, navegação,
+- `src/Interface/gerenciador_janelas.py`: registro das doze telas, navegação,
   confirmação de saída e destruição controlada.
 - `src/Interface/layout_janelas.py`: organiza cabeçalho, ações, formulário e tabela de cada tela.
 - `src/Interface/visual.py`: cores, títulos, ícones e capas geradas (fonte única da identidade visual).
@@ -120,7 +120,23 @@ Isso evita interpretar ou alterar o SQL. Comandos que exigem protocolo de
 streaming, como `COPY ... FROM STDIN`, não têm fluxo de dados interativo nesta
 interface. A execução segue o fluxo síncrono já utilizado pelos cadastros.
 
+### Blocos (visual)
+
+Consulta somente leitura com nomes do dia a dia: escolha o que mostrar, as colunas, filtros,
+agrupamento, ordem e limite. O resultado muda junto com os blocos, sem botão de executar.
+`Exemplos` traz perguntas prontas e `Ver SQL` mostra o comando exato enviado ao PostgreSQL.
+As visões do banco entram sozinhas na lista; nas materializadas aparece `Atualizar relatório`,
+que executa `pr_atualizar_materializadas` (única gravação da tela).
+
+`src/Operacoes/consulta_visual.py` guarda os nomes, as junções e os exemplos e gera o SQL;
+`src/Interface/janelas/blocos_visual_janela.py` desenha os blocos. Os testes ficam em
+`tests/test_blocos_visual.py`.
+
 ### Construtor de Blocos SQL
+
+Ao executar uma consulta sem `SELECT` ou sem `FROM`, os blocos que faltam são inseridos na tela
+antes do envio, desde que os campos apontem para uma única tabela. Comandos de escrita e
+`SQL Livre` nunca são completados.
 
 `src/Operacoes/blocos.py` centraliza o catálogo de comandos, os tipos de editor,
 as fontes de sugestões e a construção textual. Para ampliar o catálogo, adicione

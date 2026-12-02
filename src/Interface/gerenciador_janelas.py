@@ -18,6 +18,7 @@ from src.Interface.janelas.playlist_musica_janela import PlaylistMusicaJanela
 from src.Interface.janelas.historico_reproducao_janela import HistoricoReproducaoJanela
 from src.Interface.janelas.terminal_janela import TerminalJanela
 from src.Interface.janelas.blocos_janela import BlocosJanela
+from src.Interface.janelas.blocos_visual_janela import BlocosVisualJanela
 from src.Interface.barra_lateral import BarraLateral
 from src.Interface.layout_janelas import configurar_redimensionamento
 import src.Interface.recursos_rc
@@ -25,6 +26,7 @@ import src.Interface.recursos_rc
 class GerenciadorJanelas(QObject):
     # Fonte única de identidade, arquivo, ação, controlador e relacionamentos.
     TELAS = {
+        "blocos_visual": ("BlocosVisualJanela.ui", "actionBlocosVisual", BlocosVisualJanela, ()),
         "blocos": ("BlocosJanela.ui", "actionBlocos", BlocosJanela, ()),
         "terminal": ("TerminalJanela.ui", "actionTerminal", TerminalJanela, ()),
         "inicio": ("MainJanela.ui", "actionInicio", InicioJanela, ()),

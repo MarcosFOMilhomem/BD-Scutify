@@ -18,6 +18,8 @@ BOTOES = {
     "btnLimpar": ("discreto", "lixeira", CORES["texto2"]),
     "btnColar": ("", "copiar", CORES["texto"]),
     "btnCopiarSQL": ("", "copiar", CORES["texto"]),
+    "btnVerSQL": ("", "terminal", CORES["texto"]),
+    "btnAtualizarRelatorio": ("", "voltar", CORES["texto"]),
     "btnAtualizarMetadados": ("discreto", "voltar", CORES["texto2"]),
 }
 # Campos por linha do formulário conforme a quantidade de campos da tela.
@@ -192,7 +194,9 @@ def organizar_blocos(janela):
         widget = janela.findChild(QWidget, painel)
         widget.setAttribute(Qt.WidgetAttribute.WA_StyledBackground)
         widget.layout().setContentsMargins(16, 14, 16, 14)
-    janela.findChild(QPushButton, "btnAtualizarMetadados").setToolTip("Recarregar as sugestões de tabelas e colunas")
+    atualizar = janela.findChild(QPushButton, "btnAtualizarMetadados")
+    if atualizar is not None:
+        atualizar.setToolTip("Recarregar as sugestões de tabelas e colunas")
     janela.findChild(QWidget, "divisorPrincipal").setHandleWidth(8)
     janela.findChild(QWidget, "divisorResultados").setHandleWidth(8)
 
@@ -210,7 +214,7 @@ def configurar_redimensionamento(janela, nome):
     janela.setWindowFlags(flags)
     janela.statusBar().hide()
     vestir_botoes(janela)
-    if nome == "blocos":
+    if nome in ("blocos", "blocos_visual"):
         organizar_blocos(janela)
     else:
         conteudo = janela.takeCentralWidget()

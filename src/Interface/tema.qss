@@ -120,6 +120,43 @@ QTableCornerButton::section { background: transparent; border: none; }
 #painelConstrutor, #painelPrevia, #painelRetorno { background: @painel; border-radius: 8px; }
 #areaBlocos, #conteudoBlocos { background: transparent; border: none; }
 #BlocoSQL { background: @elevado; border: 1px solid @borda; border-radius: 8px; }
+
+/* Blocos (visual) */
+#blocoVisual { border-radius: 10px; }
+#blocoVisual[tipo="mostrar"] { background: #17594f; }
+#blocoVisual[tipo="filtrar"] { background: #7a3218; }
+#blocoVisual[tipo="agrupar"] { background: #45378f; }
+#blocoVisual[tipo="ordenar"] { background: #1d4f78; }
+#blocoVisual[tipo="limitar"] { background: #67480d; }
+#tituloBloco { font-weight: 700; font-size: 15px; }
+#avisoFiltro { color: #ffdcc9; font-size: 13px; }
+#blocoVisual QComboBox, #blocoVisual QLineEdit, #blocoVisual QDateEdit {
+    background: rgba(0, 0, 0, 100); border-color: transparent;
+}
+#blocoVisual QComboBox QLineEdit, #blocoVisual QDateEdit QLineEdit { background: transparent; }
+#blocoVisual QComboBox:hover, #blocoVisual QLineEdit:hover, #blocoVisual QDateEdit:hover { border-color: @texto2; }
+#blocoVisual QComboBox:focus, #blocoVisual QLineEdit:focus, #blocoVisual QDateEdit:focus { border-color: @texto; }
+#removerBloco { background: transparent; border: 2px solid transparent; border-radius: 14px; padding: 0; min-height: 0; }
+#removerBloco:hover { background: rgba(0, 0, 0, 90); }
+#removerBloco:focus { border-color: @texto; }
+QPushButton[papel="ficha"] {
+    background: rgba(0, 0, 0, 80); color: @texto; border-radius: 15px; min-height: 26px; padding: 0 6px;
+    font-weight: 400;
+}
+QPushButton[papel="ficha"]:hover { background: rgba(0, 0, 0, 130); }
+QPushButton[papel="ficha"]:checked { background: @texto; color: #0b2a25; font-weight: 700; }
+QPushButton[papel="ficha"]:focus { border-color: @verde; }
+QPushButton[papel="adicionar"] {
+    background: transparent; color: @texto2; border: 1px dashed #6a6a6a; border-radius: 10px; min-height: 36px;
+}
+QPushButton[papel="adicionar"]:hover, QPushButton[papel="adicionar"]:focus { color: @texto; border: 1px solid @verde; }
+QPushButton::menu-indicator { image: none; width: 0; }
+#painelRetorno #tituloTela { font-size: 28px; }
+#btnExemplos, #painelConstrutor #btnLimpar { padding: 0 10px; }
+#quantidadeResultado { color: @texto2; }
+#avisoResultado { color: @texto2; font-size: 15px; padding: 12px 0; }
+#btnVerSQL:checked { background: @texto; color: @fundo; }
+
 QSplitter::handle { background: transparent; }
 QSplitter::handle:hover { background: @borda; }
 

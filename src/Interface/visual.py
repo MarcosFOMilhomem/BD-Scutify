@@ -34,6 +34,7 @@ TELAS = {
     "musicas_playlist": ("Faixas das playlists", "faixa", "faixas", "lista_mais", "#0c857c"),
     "usuarios": ("Usuários", "usuário", "usuários", "pessoas", "#7d46bd"),
     "historico": ("Histórico", "reprodução", "reproduções", "relogio", "#4a6f94"),
+    "blocos_visual": ("Blocos (visual)", "", "", "funil", "#0c857c"),
     "terminal": ("Terminal SQL", "", "", "terminal", "#3f4a5c"),
     "blocos": ("Blocos SQL", "", "", "blocos", "#3f4a5c"),
 }
@@ -42,7 +43,7 @@ GRUPOS = (
     ("", ("inicio",)),
     ("Catálogo", ("musicas", "albuns", "artistas", "generos")),
     ("Ouvintes", ("playlists", "musicas_playlist", "usuarios", "historico")),
-    ("SQL", ("terminal", "blocos")),
+    ("SQL", ("blocos_visual", "terminal", "blocos")),
 )
 
 # Traços próprios em grade de 24, espessura 2.
@@ -63,6 +64,10 @@ TRACOS = {
     "blocos": '<rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/>'
               '<rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/>'
               '<rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/><path d="M17 4v6M14 7h6"/>',
+    "funil": '<path d="M3.5 5h17L14 12.5V20l-4-2v-5.5z"/>',
+    "fechar": '<path d="m6 6 12 12M18 6 6 18"/>',
+    "ordem": '<path d="M7 5v14M3.5 15.5 7 19l3.5-3.5M14 6h7M14 11h5M14 16h3"/>',
+    "grafico": '<path d="M5 20v-7M12 20V4M19 20v-11"/>',
     "mais": '<path d="M12 5v14M5 12h14"/>',
     "busca": '<circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/>',
     "editar": '<path d="M4 20l1-4.5L16 4.5l3.5 3.5L8.5 19z"/>',

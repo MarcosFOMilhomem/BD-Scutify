@@ -22,12 +22,12 @@ class CicloVidaTest(unittest.TestCase):
 
     def test_x_em_cada_tela(self):
         for tela in ('inicio', 'usuarios', 'artistas', 'generos', 'albuns', 'musicas',
-                     'playlists', 'musicas_playlist', 'historico', 'blocos', 'terminal'):
+                     'playlists', 'musicas_playlist', 'historico', 'blocos_visual', 'blocos', 'terminal'):
             with self.subTest(tela=tela): self.executar_cenario('x', tela)
 
     def test_menu_sair_em_cada_tela(self):
         for tela in ('inicio', 'usuarios', 'artistas', 'generos', 'albuns', 'musicas',
-                     'playlists', 'musicas_playlist', 'historico', 'blocos', 'terminal'):
+                     'playlists', 'musicas_playlist', 'historico', 'blocos_visual', 'blocos', 'terminal'):
             with self.subTest(tela=tela): self.executar_cenario('menu', tela)
 
     def test_centenas_de_ciclos_e_fila_pendente(self):

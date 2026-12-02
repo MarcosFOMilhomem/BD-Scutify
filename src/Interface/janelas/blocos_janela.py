@@ -9,8 +9,11 @@ from PySide6.QtWidgets import (
 
 from src.Interface.janelas.terminal_janela import TerminalJanela
 from src.Interface.janelas.campos_blocos import CamposDinamicos
-from src.Operacoes.blocos import CATALOGO, ConstrutorBlocos, MetadadosBlocos
+from src.Operacoes.blocos import CATALOGO, COMPLETAVEIS, CONSULTA, ConstrutorBlocos, MetadadosBlocos
 from src.Operacoes.terminal import Terminal
+
+# Blocos que só fazem sentido depois de SELECT e FROM.
+DEPENDENTES = COMPLETAVEIS - CONSULTA
 
 
 class BlocoWidget(QObject):
@@ -262,6 +265,17 @@ class BlocosJanela(TerminalJanela):
         self.construtor.limpar()
         self.reorganizar()
         self.atualizar_previa()
+
+    def executar(self):
+        """Completa SELECT/FROM com blocos visíveis antes de enviar a consulta."""
+        for indice, comando, valor in self.construtor.blocos_faltantes():
+            self.adicionar_bloco(indice, comando, valor)
+        super().executar()
+        blocos = self.construtor.blocos
+        if blocos and blocos[0].comando in DEPENDENTES and self.retorno.toPlainText().startswith(("ERRO", "ERROR")):
+            self.retorno.appendPlainText(
+                f"\nDica: {blocos[0].comando} não funciona sozinho. "
+                "Comece com um bloco SELECT e um bloco FROM com a tabela.")
 
     def copiar_sql(self):
         QApplication.clipboard().setText(self.comando.toPlainText())

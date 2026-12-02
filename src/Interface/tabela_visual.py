@@ -1,9 +1,12 @@
 """Apresentação das tabelas: linhas no estilo de lista de faixas, sem mudar os dados."""
-from PySide6.QtCore import QEvent, QSize, Qt
-from PySide6.QtGui import QColor, QIcon
+from PySide6.QtCore import QEvent, QRectF, QSize, Qt
+from PySide6.QtGui import QColor, QIcon, QPainter
 from PySide6.QtWidgets import QHeaderView, QStyle, QStyledItemDelegate, QStyleOptionViewItem
 
-from src.Interface.visual import capa_registro
+from src.Interface.visual import CORES, capa_registro
+
+# Dado opcional da célula, de 0 a 1: desenha uma barra proporcional sob o valor.
+PROPORCAO = Qt.ItemDataRole.UserRole + 1
 
 
 class LinhaDelegate(QStyledItemDelegate):
@@ -44,10 +47,26 @@ class LinhaDelegate(QStyledItemDelegate):
             pintor.fillRect(opcao.rect, QColor(255, 255, 255, 52))
         elif opcao.state & QStyle.StateFlag.State_Enabled and indice.row() == self.linha_sob_mouse:
             pintor.fillRect(opcao.rect, QColor(255, 255, 255, 24))
+        proporcao = indice.data(PROPORCAO)
+        if proporcao is not None:
+            self.desenhar_barra(pintor, opcao.rect, proporcao)
         limpa = QStyleOptionViewItem(opcao)
         limpa.state &= ~(QStyle.StateFlag.State_Selected | QStyle.StateFlag.State_HasFocus
                          | QStyle.StateFlag.State_MouseOver)
         super().paint(pintor, limpa, indice)
+
+    def desenhar_barra(self, pintor, area, proporcao):
+        largura = area.width() - 26
+        base = QRectF(area.x() + 13, area.bottom() - 8, largura, 4)
+        pintor.save()
+        pintor.setRenderHint(QPainter.RenderHint.Antialiasing)
+        pintor.setPen(Qt.PenStyle.NoPen)
+        pintor.setBrush(QColor(255, 255, 255, 26))
+        pintor.drawRoundedRect(base, 2, 2)
+        base.setWidth(largura * proporcao)
+        pintor.setBrush(QColor(CORES["verde"]))
+        pintor.drawRoundedRect(base, 2, 2)
+        pintor.restore()
 
 
 def estilizar_tabela(tabela, formatadores=None, capa=None, estreitas=(0,)):

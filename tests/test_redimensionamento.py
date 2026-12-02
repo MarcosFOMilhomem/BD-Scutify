@@ -93,7 +93,9 @@ def validar_geometrias():
                 margens.left(), margens.top(), -margens.right(), -margens.bottom()), etapa
             vertical = divisor.widget(1)
             assert sum(divisor.sizes()) + divisor.handle(1).width() == divisor.width(), etapa
-            assert sum(vertical.sizes()) + vertical.handle(1).height() == vertical.height(), etapa
+            # O painel de SQL dos Blocos (visual) começa oculto, sem alça de divisão.
+            alca = 0 if vertical.widget(1).isHidden() else vertical.handle(1).height()
+            assert sum(vertical.sizes()) + alca == vertical.height(), etapa
             assert divisor.widget(0).height() == divisor.height(), etapa
             assert vertical.height() == divisor.height(), etapa
         assert janela.menuBar().isVisible(), etapa
@@ -155,7 +157,7 @@ def validar_geometrias():
         finally:
             g.liberar_janelas()
             QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
-    print("GEOMETRIA_REAL_OK: 11 telas, 10 acessos maximizados, restauracao e 10 ciclos alternados; "
+    print("GEOMETRIA_REAL_OK: 12 telas, 10 acessos maximizados, restauracao e 10 ciclos alternados; "
           "cliente nativo, QWidget, centralWidget, canvas e splitters conferidos")
 
 
@@ -298,7 +300,7 @@ def validar():
         finally:
             g.liberar_janelas()
             QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
-    print("REDIMENSIONAMENTO_OK: 11 telas; 640x480, 800x600, 1024x768 e 1366x768; divisores e estados preservados")
+    print("REDIMENSIONAMENTO_OK: 12 telas; 640x480, 800x600, 1024x768 e 1366x768; divisores e estados preservados")
 
 
 if __name__ == "__main__":

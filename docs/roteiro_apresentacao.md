@@ -5,7 +5,7 @@
 3. **Modelo relacional:** como cada relacionamento virou chave estrangeira ou tabela.
 4. **Normalização** ([normalizacao.md](normalizacao.md)): anomalias da tabela única e os passos até a BCNF.
 5. **Banco em funcionamento:** tabelas populadas, uma visão, uma materializada e a função.
-6. **Aplicação:** um cadastro completo, o Terminal e o construtor de Blocos.
+6. **Aplicação:** um cadastro completo, os Blocos (visual) com as perguntas de `Exemplos` e `Ver SQL`, o Terminal e os Blocos SQL.
 
 ## Comandos para demonstrar no Terminal do aplicativo
 
