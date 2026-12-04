@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 860" width="1240" height="860" font-family="Arial" font-size="14">
+<rect width="1240" height="860" fill="#ffffff"/>
+<polyline fill="none" stroke="#333" stroke-width="1.5" points="265,140 505,140"/>
+<polyline fill="none" stroke="#333" stroke-width="1.5" points="620,140 620,430"/>
+<polyline fill="none" stroke="#333" stroke-width="1.5" points="975,140 855,140 855,300 700,300 700,430"/>
+<polyline fill="none" stroke="#333" stroke-width="1.5" points="265,430 505,430"/>
+<polyline fill="none" stroke="#333" stroke-width="1.5" points="735,430 975,430"/>
+<polyline fill="none" stroke="#333" stroke-width="1.5" points="150,430 150,730 505,730"/>
+<polyline fill="none" stroke="#333" stroke-width="1.5" points="1090,430 1090,730 735,730"/>
+<line x1="855" y1="464" x2="855" y2="510" stroke="#333" stroke-dasharray="5 4"/>
+<rect x="790" y="510" width="130" height="48" fill="#fff" stroke="#333"/>
+<text x="800" y="530" >ordem</text>
+<text x="800" y="549" >data_inclusao</text>
+<polygon points="313,140 385,106 457,140 385,174" fill="#fff3d6" stroke="#333" stroke-width="1.5"/>
+<text x="385" y="145" text-anchor="middle">lança</text>
+<polygon points="548,278 620,244 692,278 620,312" fill="#fff3d6" stroke="#333" stroke-width="1.5"/>
+<text x="620" y="283" text-anchor="middle">contém</text>
+<polygon points="783,225 855,191 927,225 855,259" fill="#fff3d6" stroke="#333" stroke-width="1.5"/>
+<text x="855" y="230" text-anchor="middle">classifica</text>
+<polygon points="313,430 385,396 457,430 385,464" fill="#fff3d6" stroke="#333" stroke-width="1.5"/>
+<text x="385" y="435" text-anchor="middle">refere-se</text>
+<polygon points="783,430 855,396 927,430 855,464" fill="#fff3d6" stroke="#333" stroke-width="1.5"/>
+<text x="855" y="435" text-anchor="middle">inclui</text>
+<polygon points="78,730 150,696 222,730 150,764" fill="#fff3d6" stroke="#333" stroke-width="1.5"/>
+<text x="150" y="735" text-anchor="middle">registra</text>
+<polygon points="1018,730 1090,696 1162,730 1090,764" fill="#fff3d6" stroke="#333" stroke-width="1.5"/>
+<text x="1090" y="735" text-anchor="middle">cria</text>
+<rect x="35" y="75" width="230" height="131" fill="#fff" stroke="#333" stroke-width="1.5"/>
+<rect x="35" y="75" width="230" height="26" fill="#cfe3f7" stroke="#333" stroke-width="1.5"/>
+<text x="150" y="93" text-anchor="middle" font-weight="bold">Artista</text>
+<text x="47" y="120" >id_artista</text>
+<line x1="47" y1="123" x2="104" y2="123" stroke="#000"/>
+<text x="47" y="139" >nome_artistico</text>
+<text x="47" y="158" >biografia</text>
+<text x="47" y="177" >pais_origem</text>
+<text x="47" y="196" >foto</text>
+<rect x="505" y="84" width="230" height="112" fill="#fff" stroke="#333" stroke-width="1.5"/>
+<rect x="505" y="84" width="230" height="26" fill="#cfe3f7" stroke="#333" stroke-width="1.5"/>
+<text x="620" y="102" text-anchor="middle" font-weight="bold">Album</text>
+<text x="517" y="129" >id_album</text>
+<line x1="517" y1="132" x2="574" y2="132" stroke="#000"/>
+<text x="517" y="148" >titulo</text>
+<text x="517" y="167" >data_lancamento</text>
+<text x="517" y="186" >capa</text>
+<rect x="975" y="103" width="230" height="74" fill="#fff" stroke="#333" stroke-width="1.5"/>
+<rect x="975" y="103" width="230" height="26" fill="#cfe3f7" stroke="#333" stroke-width="1.5"/>
+<text x="1090" y="121" text-anchor="middle" font-weight="bold">Genero</text>
+<text x="987" y="148" >id_genero</text>
+<line x1="987" y1="151" x2="1049" y2="151" stroke="#000"/>
+<text x="987" y="167" >nome</text>
+<rect x="35" y="393" width="230" height="74" fill="#fff" stroke="#333" stroke-width="1.5"/>
+<rect x="35" y="393" width="230" height="26" fill="#cfe3f7" stroke="#333" stroke-width="1.5"/>
+<text x="150" y="411" text-anchor="middle" font-weight="bold">Historico_Reproducao</text>
+<text x="47" y="438" >id_historico</text>
+<line x1="47" y1="441" x2="118" y2="441" stroke="#000"/>
+<text x="47" y="457" >data_hora</text>
+<rect x="505" y="365" width="230" height="131" fill="#fff" stroke="#333" stroke-width="1.5"/>
+<rect x="505" y="365" width="230" height="26" fill="#cfe3f7" stroke="#333" stroke-width="1.5"/>
+<text x="620" y="383" text-anchor="middle" font-weight="bold">Musica</text>
+<text x="517" y="410" >id_musica</text>
+<line x1="517" y1="413" x2="580" y2="413" stroke="#000"/>
+<text x="517" y="429" >titulo</text>
+<text x="517" y="448" >duracao</text>
+<text x="517" y="467" >numero_faixa</text>
+<text x="517" y="486" >arquivo_audio</text>
+<rect x="975" y="374" width="230" height="112" fill="#fff" stroke="#333" stroke-width="1.5"/>
+<rect x="975" y="374" width="230" height="26" fill="#cfe3f7" stroke="#333" stroke-width="1.5"/>
+<text x="1090" y="392" text-anchor="middle" font-weight="bold">Playlist</text>
+<text x="987" y="419" >id_playlist</text>
+<line x1="987" y1="422" x2="1048" y2="422" stroke="#000"/>
+<text x="987" y="438" >nome</text>
+<text x="987" y="457" >descricao</text>
+<text x="987" y="476" >visibilidade</text>
+<rect x="505" y="646" width="230" height="169" fill="#fff" stroke="#333" stroke-width="1.5"/>
+<rect x="505" y="646" width="230" height="26" fill="#cfe3f7" stroke="#333" stroke-width="1.5"/>
+<text x="620" y="664" text-anchor="middle" font-weight="bold">Usuario</text>
+<text x="517" y="691" >id_usuario</text>
+<line x1="517" y1="694" x2="582" y2="694" stroke="#000"/>
+<text x="517" y="710" >nome</text>
+<text x="517" y="729" >email</text>
+<text x="517" y="748" >senha</text>
+<text x="517" y="767" >data_nascimento</text>
+<text x="517" y="786" >plano</text>
+<text x="517" y="805" >data_cadastro</text>
+<text x="272" y="132" fill="#a02020">0..*</text>
+<text x="470" y="132" fill="#a02020">1..1</text>
+<text x="628" y="212" fill="#a02020">0..*</text>
+<text x="628" y="354" fill="#a02020">1..1</text>
+<text x="940" y="132" fill="#a02020">0..*</text>
+<text x="708" y="354" fill="#a02020">1..1</text>
+<text x="272" y="422" fill="#a02020">1..1</text>
+<text x="470" y="422" fill="#a02020">0..*</text>
+<text x="742" y="422" fill="#a02020">0..*</text>
+<text x="940" y="422" fill="#a02020">0..*</text>
+<text x="158" y="500" fill="#a02020">1..1</text>
+<text x="470" y="722" fill="#a02020">0..*</text>
+<text x="1098" y="510" fill="#a02020">1..1</text>
+<text x="742" y="722" fill="#a02020">0..*</text>
+</svg>

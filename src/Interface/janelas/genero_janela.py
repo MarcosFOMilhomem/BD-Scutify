@@ -5,6 +5,8 @@ from src.Operacoes.genero import Genero
 
 
 class GeneroJanela(CrudJanela):
+    tela = "generos"
+    capa = (1, 1, False)
 
     def __init__(self, janela):
         self.txt_nome = janela.findChild(
@@ -78,14 +80,10 @@ class GeneroJanela(CrudJanela):
 
     # PESQUISA
 
-    def ativar_campo_pesquisa(self):
-        self.txt_nome.setEnabled(True)
-
-    def texto_pesquisa(self):
-        return self.txt_nome.text()
-
-    def parametros_pesquisa(self, texto):
-        return "nome ILIKE %s", (f"%{texto}%",)
+    def campos_pesquisa(self):
+        return [
+            (self.txt_nome, "nome")
+        ]
 
     # DESCRIÇÃO E FOCO
 

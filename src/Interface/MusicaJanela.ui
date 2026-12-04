@@ -128,7 +128,7 @@
      </rect>
     </property>
     <property name="text">
-     <string>Titulo:</string>
+     <string>Título:</string>
     </property>
    </widget>
    <widget class="QLabel" name="label_2">
@@ -141,7 +141,7 @@
      </rect>
     </property>
     <property name="text">
-     <string>Duração:</string>
+     <string>Duração (segundos):</string>
     </property>
    </widget>
    <widget class="QLabel" name="label_3">
@@ -167,7 +167,7 @@
      </rect>
     </property>
     <property name="text">
-     <string>Album:</string>
+     <string>Álbum:</string>
     </property>
    </widget>
    <widget class="QLabel" name="label_7">
@@ -266,7 +266,7 @@
      </rect>
     </property>
     <property name="text">
-     <string>Arquivo de audio:</string>
+     <string>Arquivo de áudio:</string>
     </property>
    </widget>
    <widget class="QLineEdit" name="txtArqAudio">
@@ -337,6 +337,7 @@
     <property name="title">
      <string>Construtores</string>
     </property>
+    <addaction name="actionBlocosVisual"/>
     <addaction name="actionBlocos"/>
     <addaction name="actionTerminal"/>
    </widget>
@@ -345,6 +346,11 @@
    <addaction name="menuConstrutores"/>
   </widget>
   <widget class="QStatusBar" name="statusbar"/>
+  <action name="actionBlocosVisual">
+   <property name="text">
+    <string>Blocos (visual)</string>
+   </property>
+  </action>
   <action name="actionBlocos">
    <property name="text">
     <string>Blocos</string>

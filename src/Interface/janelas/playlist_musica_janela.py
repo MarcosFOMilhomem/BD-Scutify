@@ -15,6 +15,15 @@ from src.Operacoes.musica import Musica
 
 
 class PlaylistMusicaJanela(CrudJanela):
+    tela = "musicas_playlist"
+    capa = (1, 1, False)
+    colunas_estreitas = (2,)
+
+    def formatadores_tabela(self):
+        return {
+            0: self.nome_no_combo(self.combo_playlist),
+            1: self.nome_no_combo(self.combo_musica)
+        }
 
     def __init__(self, janela):
         self.combo_playlist = janela.findChild(
@@ -302,52 +311,13 @@ class PlaylistMusicaJanela(CrudJanela):
 
     # PESQUISA
 
-    def pesquisar(self):
-        if self.estado == "inicial":
-            self.estado = "pesquisando"
-
-            self.limpar_campos()
-            self.ativar_campos(False)
-            self.ativar_campo_pesquisa()
-
-            self.bloquear_botoes("pesquisar")
-            self.tabela.setEnabled(False)
-            return
-
-        if self.estado != "pesquisando":
-            return
-
-        id_playlist = self.combo_playlist.currentData()
-
-        if id_playlist is None:
-            QMessageBox.warning(
-                self.janela,
-                "Campo obrigatório",
-                "Selecione uma playlist para pesquisar!"
-            )
-            self.combo_playlist.setFocus()
-            return
-
-        texto = self.texto_pesquisa().strip()
-
-        condicao, parametros = self.parametros_pesquisa(texto)
-
-        if self.carregar_registros(condicao, parametros):
-            self.estado_inicial()
-
-    def ativar_campo_pesquisa(self):
-        self.combo_playlist.setEnabled(True)
-
-    def texto_pesquisa(self):
-        return self.combo_playlist.currentText()
-
-    def parametros_pesquisa(self, texto):
-        id_playlist = self.combo_playlist.currentData()
-
-        return (
-            "id_playlist = %s",
-            (id_playlist,)
-        )
+    def campos_pesquisa(self):
+        return [
+            (self.combo_playlist, "id_playlist"),
+            (self.combo_musica, "id_musica"),
+            (self.txt_ordem, "ordem", "numero"),
+            (self.date_cadastro, "data_inclusao")
+        ]
 
     # EXCLUSÃO COM CHAVE COMPOSTA
 

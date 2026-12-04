@@ -11,6 +11,7 @@ from PySide6.QtGui import QFontInfo
 from PySide6.QtWidgets import QApplication
 from shiboken6 import isValid
 
+from postgres_temporario import bloquear_banco
 from src.Interface.gerenciador_janelas import GerenciadorJanelas
 from src.Operacoes.tabela import Tabela
 from src.Operacoes.terminal import ResultadoTerminal
@@ -23,6 +24,7 @@ class ConstrutoresTest(unittest.TestCase):
         cls.app.setQuitOnLastWindowClosed(False)
 
     def setUp(self):
+        self.enterContext(bloquear_banco())
         self.persistencia = patch.object(Tabela, "executar", return_value=[])
         self.persistencia.start()
         self.metadados = patch("src.Operacoes.blocos.MetadadosBlocos.atualizar", return_value=ResultadoTerminal())
@@ -42,6 +44,7 @@ class ConstrutoresTest(unittest.TestCase):
 
     def test_menus_cabecalhos_e_instancias_em_todas_as_transicoes(self):
         identidades = {n: id(j) for n, j in self.g.janelas.items()}
+        principal = self.g.principal
         for origem, janela in self.g.janelas.items():
             nomes = [a.text() for a in janela.menuBar().actions()]
             self.assertEqual(nomes[nomes.index("Tabelas") + 1], "Construtores")
@@ -53,9 +56,12 @@ class ConstrutoresTest(unittest.TestCase):
                 self.assertEqual(sum(j.isVisible() for j in self.g.janelas.values()), 1)
                 self.assertTrue(atual.menuBar().isVisible())
                 self.assertTrue(atual.windowTitle())
-                self.assertTrue(atual.windowFlags() & Qt.WindowType.WindowTitleHint)
-                self.assertFalse(atual.windowFlags() & Qt.WindowType.FramelessWindowHint)
-                self.assertIsNone(atual.parent())
+                self.assertIs(self.g.principal, principal)
+                self.assertTrue(principal.windowFlags() & Qt.WindowType.WindowTitleHint)
+                self.assertFalse(principal.windowFlags() & Qt.WindowType.FramelessWindowHint)
+                self.assertIs(atual.parent(), self.g.pilha)
+                self.assertIs(atual, self.g.pilha.currentWidget())
+                self.assertFalse(atual.isWindow())
                 self.g.abrir(origem)
         self.assertEqual(identidades, {n: id(j) for n, j in self.g.janelas.items()})
 

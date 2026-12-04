@@ -1,8 +1,12 @@
 """Catálogo de fragmentos e montagem textual de SQL, sem interpretar comandos."""
 from dataclasses import dataclass, field, replace
 import json
+import re
 
-from src.Operacoes.campos_blocos import Coluna, colunas_no_contexto, corpo_estruturado, identificador, nome_sensivel
+from src.Operacoes.campos_blocos import (
+    TOKEN_IDENTIFICADOR, Coluna, OpcaoColuna, colunas_no_contexto, corpo_estruturado,
+    identificador, nome_sensivel,
+)
 from src.Operacoes.terminal import Terminal
 
 
@@ -49,6 +53,13 @@ for estrutura, comandos in {
                                     modo_valor="Coluna" if comando == "ON" else "Literal")
 
 
+CONSULTA = {"SELECT", "SELECT DISTINCT"}
+# Só consultas são completadas; qualquer outro bloco (DELETE, UPDATE, SQL Livre...) fica como está.
+COMPLETAVEIS = CONSULTA | {"FROM", "WHERE", "AND", "OR", "GROUP BY", "ORDER BY", "HAVING", "LIMIT", "OFFSET"}
+COLUNA_COMPLETA = re.compile(
+    rf"\s*({TOKEN_IDENTIFICADOR}\.{TOKEN_IDENTIFICADOR})\.{TOKEN_IDENTIFICADOR}\s*", re.UNICODE)
+
+
 @dataclass
 class BlocoSQL:
     comando: str = "SELECT"
@@ -85,6 +96,30 @@ class ConstrutorBlocos:
 
     def gerar_sql(self):
         return "\n".join(bloco.fragmento() for bloco in self.blocos)
+
+    def blocos_faltantes(self):
+        """(índice, comando, valor) para completar uma consulta sem SELECT ou sem FROM."""
+        comandos = [b.comando for b in self.blocos]
+        if not comandos or not set(comandos) <= COMPLETAVEIS:
+            return []
+        faltantes = []
+        tem_select = comandos[0] in CONSULTA
+        if "FROM" not in comandos:
+            tabelas = set()
+            for bloco in self.blocos:
+                coluna = bloco.campos.get("coluna") if bloco.estruturado else None
+                if isinstance(coluna, OpcaoColuna) and not coluna.alias:
+                    tabelas.add(".".join(map(identificador, coluna.coluna.chave[:2])))
+                elif bloco.comando in CONSULTA and (texto := COLUNA_COMPLETA.fullmatch(bloco.valor)):
+                    tabelas.add(".".join(identificador(p.strip('"')) for p in texto[1].split(".")))
+            # Com zero ou várias tabelas não há uma escolha segura: o usuário decide.
+            if len(tabelas) != 1:
+                return []
+            faltantes.append((int(tem_select), "FROM", tabelas.pop()))
+        if not tem_select:
+            grupos = [b.corpo() for b in self.blocos if b.comando == "GROUP BY" and b.corpo()]
+            faltantes.append((0, "SELECT", ", ".join([*grupos, "COUNT(*)"]) if grupos else "*"))
+        return faltantes
 
     def colunas_disponiveis(self, metadados):
         relacoes = [b.corpo() for b in self.blocos if CATALOGO[b.comando].estrutura == "relacao"]

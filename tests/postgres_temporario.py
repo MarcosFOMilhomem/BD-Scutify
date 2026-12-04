@@ -52,7 +52,7 @@ class PostgresTemporario:
         cls.ambiente = patch.dict(os.environ, {
             "DB_HOST": "127.0.0.1", "DB_PORT": str(cls.porta), "DB_NAME": "postgres",
             "DB_USER": "scutify_test", "DB_PASSWORD": cls.senha, "DB_SSLMODE": "disable",
-            "SCUTIFY_DB_DRIVER": os.getenv("SCUTIFY_TEST_DRIVER", "psycopg2"),
+            "SCUTIFY_DB_DRIVER": os.getenv("SCUTIFY_TEST_DRIVER", os.getenv("SCUTIFY_DB_DRIVER", "psycopg2")),
         })
         cls.ambiente.start()
         # Confirma a identidade do servidor descartável antes de criar objetos.
@@ -69,13 +69,13 @@ class PostgresTemporario:
             conexao.close()
 
     @classmethod
-    def rodar(cls, programa, *args):
+    def rodar(cls, programa, *args, env=None):
         # initdb inicia processos filhos que podem herdar pipes no Windows.
         # Um arquivo evita aguardar EOF de um pipe herdado ao atingir o timeout.
         log = cls.raiz / f"{programa}.log"
         with log.open("w", encoding="utf-8") as saida:
             resultado = subprocess.run([str(cls.bin / programa), *args], stdout=saida,
-                                       stderr=subprocess.STDOUT, timeout=45,
+                                       stderr=subprocess.STDOUT, timeout=45, env=env,
                                        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         if resultado.returncode:
             raise RuntimeError(log.read_text(encoding="utf-8", errors="replace"))

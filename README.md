@@ -27,36 +27,53 @@ já definidas no ambiente têm precedência sobre o arquivo.
 .venv/Scripts/python.exe main.py
 ```
 
+## Projeto do banco
+
+- [Minimundo](docs/minimundo.md), [modelagem ER e relacional](docs/modelagem.md),
+  [normalização](docs/normalizacao.md) e [roteiro da apresentação](docs/roteiro_apresentacao.md).
+- `sql/01_restricoes.sql`: `CHECK`, `UNIQUE` e índices.
+- `sql/02_dados.sql`: dados fictícios para todas as tabelas.
+- `sql/03_visoes.sql`: 10 visões e 10 visões materializadas.
+- `sql/04_funcoes_gatilhos.sql`: função, procedimento e gatilho.
+- `sql/05_consultas.sql`: um exemplo por recurso SQL.
+
+Para montar tudo em um banco vazio, em vez de aplicar só o `BD-Scutify.sql`:
+
+```powershell
+& "C:/Program Files/PostgreSQL/18/bin/createdb.exe" -U postgres BD-Scutify
+& "C:/Program Files/PostgreSQL/18/bin/psql.exe" -U postgres -d BD-Scutify -f sql/instalar.sql
+```
+
+As senhas dos usuários são gravadas com scrypt (`src/Operacoes/senha.py`).
+
 ## Organização e fluxo
 
 - `main.py`: aplicação Qt, ícone global e identificação no Windows.
 - `src/Banco/conexao.py`: configuração e criação das conexões.
 - `src/Operacoes/tabela.py`: execução parametrizada, transações e fechamento.
 - Demais módulos de entidade em `src/Operacoes`: SQL manual de CRUD.
-- `src/Interface/gerenciador_janelas.py`: registro das onze telas, navegação,
+- `src/Interface/gerenciador_janelas.py`: registro das doze telas, navegação,
   confirmação de saída e destruição controlada.
-- `src/Interface/layout_janelas.py`: adaptação visual dos formulários ao redimensionamento.
+- `src/Interface/layout_janelas.py`: organiza cabeçalho, ações, formulário e tabela de cada tela.
+- `src/Interface/visual.py`: cores, títulos, ícones e capas geradas (fonte única da identidade visual).
+- `src/Interface/tema.py` e `tema.qss`: tema escuro aplicado a toda a aplicação.
+- `src/Interface/barra_lateral.py`: navegação lateral, compacta em janelas estreitas.
+- `src/Interface/tabela_visual.py`: aparência das linhas; mostra nomes no lugar de IDs sem mudar os dados.
 - `src/Interface/janelas/crud_janela.py`: fluxo visual comum de CRUD.
 - Controladores específicos: campos, validações e adaptação dos parâmetros.
 - `src/Interface/*.ui`: layouts editáveis no Qt Designer, menus e ações.
-- `BD-Scutify.sql`: fonte única da estrutura do banco.
+- `BD-Scutify.sql`: estrutura das tabelas; `sql/` complementa com restrições, dados e visões.
 - `tests/`: testes de navegação, ciclo de vida e ícone.
 
 As telas chamam as operações próprias, que enviam SQL pelo driver ao PostgreSQL.
 O código ainda usa tuplas posicionais e mantém validações nos controladores.
-As onze janelas são reutilizadas; todas as transições passam por `abrir`.
-A primeira tela usa `showMaximized()` e a navegação mantém esse estado. Se o usuário
-restaurar a janela, as próximas telas respeitam o tamanho e a posição restaurados.
-Cabeçalhos nativos, menus e botões de minimizar, restaurar/maximizar e fechar são
-preservados. Apenas uma janela de conteúdo permanece visível.
-
-Ao reutilizar uma tela oculta maximizada, o gerenciador chama diretamente
-`showMaximized()`. Não força `WindowNoState` nem aplica `normalGeometry()` nesse
-caminho: no Windows, essa combinação deixava o HWND maximizado e o QWidget com
-o tamanho restaurado, reduzindo também o centralWidget e deixando áreas sem
-conteúdo. A geometria normal é transferida somente depois de `showNormal()`,
-quando o usuário está navegando em modo restaurado. Os layouts e divisores
-acompanham os eventos normais do Qt, sem redimensionamento artificial do conteúdo.
+O gerenciador mantém uma janela principal nativa e doze páginas reutilizáveis em
+um `QStackedWidget`. Os quinze arquivos `.ui` também incluem três componentes
+internos do construtor SQL. A primeira abertura maximiza a janela principal.
+Depois, `abrir` prepara e atualiza a página de destino antes de trocar a página
+visível. O tamanho, a posição e o estado da janela principal pertencem à mesma
+janela durante toda a sessão. Menus, barra lateral, formulários e divisores
+continuam associados às respectivas páginas.
 
 O gerenciador remove em execução os limites fixos das janelas. Os arquivos `.ui`
 dos cadastros e do Terminal permanecem intactos: formulários com posições absolutas
@@ -97,7 +114,30 @@ Isso evita interpretar ou alterar o SQL. Comandos que exigem protocolo de
 streaming, como `COPY ... FROM STDIN`, não têm fluxo de dados interativo nesta
 interface. A execução segue o fluxo síncrono já utilizado pelos cadastros.
 
+### Pesquisa nos cadastros
+
+`Pesquisar` libera todos os campos da tela, menos a senha. Os vazios são ignorados e os preenchidos
+se somam. Textos buscam por parte da palavra; listas e números, pelo valor exato; datas aceitam dia,
+mês ou ano. Cada tela declara seus campos em `campos_pesquisa`, e `src/Operacoes/pesquisa.py` monta a
+condição com parâmetros. Os testes ficam em `tests/test_pesquisa.py`.
+
+### Blocos (visual)
+
+Consulta somente leitura com nomes do dia a dia: escolha o que mostrar, as colunas, filtros,
+agrupamento, ordem e limite. O resultado muda junto com os blocos, sem botão de executar.
+`Exemplos` traz perguntas prontas e `Ver SQL` mostra o comando exato enviado ao PostgreSQL.
+As visões do banco entram sozinhas na lista; nas materializadas aparece `Atualizar relatório`,
+que executa `pr_atualizar_materializadas` (única gravação da tela).
+
+`src/Operacoes/consulta_visual.py` guarda os nomes, as junções e os exemplos e gera o SQL;
+`src/Interface/janelas/blocos_visual_janela.py` desenha os blocos. Os testes ficam em
+`tests/test_blocos_visual.py`.
+
 ### Construtor de Blocos SQL
+
+Ao executar uma consulta sem `SELECT` ou sem `FROM`, os blocos que faltam são inseridos na tela
+antes do envio, desde que os campos apontem para uma única tabela. Comandos de escrita e
+`SQL Livre` nunca são completados.
 
 `src/Operacoes/blocos.py` centraliza o catálogo de comandos, os tipos de editor,
 as fontes de sugestões e a construção textual. Para ampliar o catálogo, adicione
@@ -126,7 +166,7 @@ Terminadores entre instruções independentes devem ser preenchidos pelo usuári
 Nenhum comando é reorganizado ou tem sua ordem corrigida; o PostgreSQL faz a
 validação final.
 
-Ao abrir Blocos e ao clicar em Atualizar metadados, os catálogos do PostgreSQL
+Ao abrir Blocos e ao clicar em Atualizar, os catálogos do PostgreSQL
 fornecem tabelas, colunas, views, índices, funções e bancos acessíveis,
 incluindo funções nativas e agregações do `pg_catalog`.
 Os nomes de objetos são qualificados pelo esquema, com identificadores escapados
@@ -176,11 +216,14 @@ de interpretar suas expressões ou inferir colunas derivadas.
 As sugestões de valores usam no máximo 200 registros na amostra e retornam até
 30 valores distintos. Chaves estrangeiras sugerem IDs da tabela referenciada.
 Colunas identificadas como senha (`senha`, `password`, `passwd`, `pwd` e variações)
-não são consultadas para valores. Atualizar metadados renova também o cache das
+não são consultadas para valores. O botão Atualizar renova também o cache das
 sugestões, preservando entradas personalizadas. Essas consultas usam a sessão de
 metadados, sem interferir na transação dos comandos construídos.
 
 ## Recursos gráficos
+
+Para mudar uma cor, edite `CORES` ou `TELAS` em `src/Interface/visual.py`. A fonte Outfit
+(licença OFL, em `src/Interface/fontes`) acompanha o projeto e não precisa ser instalada.
 
 A logo original é referenciada por `recursos.qrc` e incorporada em
 `recursos_rc.py`. Esse último arquivo é gerado pelo compilador de recursos Qt e

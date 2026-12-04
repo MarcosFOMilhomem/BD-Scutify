@@ -5,12 +5,23 @@ from PySide6.QtWidgets import (
 )
 
 from src.Interface.janelas.crud_janela import CrudJanela
+from src.Interface.visual import duracao
 from src.Operacoes.musica import Musica
 from src.Operacoes.album import Album
 from src.Operacoes.genero import Genero
 
 
 class MusicaJanela(CrudJanela):
+    tela = "musicas"
+    capa = (1, 4, False)
+    colunas_estreitas = (0, 2)
+
+    def formatadores_tabela(self):
+        return {
+            2: duracao,
+            4: self.nome_no_combo(self.combo_album),
+            5: self.nome_no_combo(self.combo_genero)
+        }
 
     def __init__(self, janela):
         self.txt_titulo = janela.findChild(
@@ -279,17 +290,15 @@ class MusicaJanela(CrudJanela):
 
     # PESQUISA
 
-    def ativar_campo_pesquisa(self):
-        self.txt_titulo.setEnabled(True)
-
-    def texto_pesquisa(self):
-        return self.txt_titulo.text()
-
-    def parametros_pesquisa(self, texto):
-        return (
-            "titulo ILIKE %s",
-            (f"%{texto}%",)
-        )
+    def campos_pesquisa(self):
+        return [
+            (self.txt_titulo, "titulo"),
+            (self.txt_duracao, "duracao", "duracao"),
+            (self.txt_num_faixa, "numero_faixa", "numero"),
+            (self.txt_arq_audio, "arquivo_audio"),
+            (self.combo_album, "id_album"),
+            (self.combo_genero, "id_genero")
+        ]
 
     # DESCRIÇÃO E FOCO
 

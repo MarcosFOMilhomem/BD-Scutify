@@ -23,6 +23,7 @@ from src.Operacoes.musica import Musica
 from src.Operacoes.playlist import Playlist
 from src.Operacoes.playlist_musica import PlaylistMusica
 from src.Operacoes.usuario import Usuario
+from src.Operacoes.senha import proteger_senha
 
 
 @unittest.skipUnless(os.getenv("SCUTIFY_TEST_POSTGRES") == "1", "Requer cluster temporário opt-in")
@@ -91,7 +92,7 @@ class DriverPostgresTest(PostgresTemporario, unittest.TestCase):
         schema = (Path(__file__).resolve().parents[1] / "BD-Scutify.sql").read_text(encoding="utf-8-sig")
         day = "2026-12-04"
         timestamp = "2026-12-04 09:00:00"
-        user = ("Usuário", "teste@example.test", "valor de teste", day, "gratuito")
+        user = ("Usuário", "teste@example.test", proteger_senha("valor de teste"), day, "gratuito")
         fixtures = (
             (Usuario(), "id_usuario", user, user + (timestamp, 1)),
             (Artista(), "id_artista", ("Artista", "Biografia", "BR", ""), ("Artista", "Nova", "BR", "", 1)),

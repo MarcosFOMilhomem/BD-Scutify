@@ -11,14 +11,14 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class IconeTest(unittest.TestCase):
-    def test_icone_nas_onze_janelas_e_110_transicoes(self):
+    def test_icone_nas_doze_janelas_e_132_transicoes(self):
         env = dict(os.environ, QT_QPA_PLATFORM='windows' if sys.platform == 'win32' else 'offscreen',
                    QT_QPA_FONTDIR=str(Path(os.environ.get('WINDIR', 'C:/Windows')) / 'Fonts'))
         resultado = subprocess.run([sys.executable, '-B', str(Path(__file__).resolve()), '--validar'],
                                    cwd=ROOT.parent, env=env, capture_output=True, text=True, timeout=90)
         self.assertEqual(resultado.returncode, 0, resultado.stdout + resultado.stderr)
         self.assertEqual(resultado.stderr, '')
-        self.assertIn('ICONE_OK: 11 janelas, 110 transicoes', resultado.stdout)
+        self.assertIn('ICONE_OK: 1 janela, 12 paginas, 132 transicoes', resultado.stdout)
 
 
 def validar():
@@ -66,6 +66,8 @@ def validar():
         g = GerenciadorJanelas()
         g.abrir('inicio')
         contagem = 0
+        principal = g.principal
+        handle = principal.windowHandle()
 
         def verificar():
             nonlocal contagem
@@ -79,19 +81,20 @@ def validar():
                         app.processEvents()
                         for janela in g.janelas.values():
                             assert janela.windowIcon().cacheKey() == app.windowIcon().cacheKey()
-                        janela = g.atual
-                        assert janela.windowHandle().icon().cacheKey() == app.windowIcon().cacheKey()
+                        assert g.principal is principal and principal.windowHandle() is handle
+                        assert handle.icon().cacheKey() == app.windowIcon().cacheKey()
+                        assert all(w.windowHandle() is None for w in g.janelas.values())
                         if sys.platform == 'win32':
-                            hwnd = int(janela.winId())
+                            hwnd = int(principal.winId())
                             assert estilo(hwnd, -16) & 0x00C00000 == 0x00C00000, 'Cabeçalho nativo ausente'
                             assert tamanho_titulo(hwnd) > 0, 'Título nativo vazio'
                             assert mensagem(hwnd, 0x007F, 0, 0), 'Ícone pequeno ausente'
                             assert mensagem(hwnd, 0x007F, 1, 0), 'Ícone grande ausente'
                         contagem += 1
-                        assert janela.menuBar().isVisible()
+                        assert g.atual.menuBar().isVisible()
                         assert sum(w.isVisible() for w in g.janelas.values()) == 1
-                assert contagem == 110
-                print('ICONE_OK: 11 janelas, 110 transicoes')
+                assert contagem == 132
+                print('ICONE_OK: 1 janela, 12 paginas, 132 transicoes')
             except BaseException:
                 sys.excepthook(*sys.exc_info())
             finally:

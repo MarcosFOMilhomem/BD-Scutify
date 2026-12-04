@@ -5,8 +5,9 @@ from functools import partial
 from PySide6.QtCore import QObject, QEvent, Qt, QTimer
 from PySide6.QtGui import QAction
 from PySide6.QtUiTools import QUiLoader
-from PySide6.QtWidgets import QApplication, QMessageBox
+from PySide6.QtWidgets import QApplication, QMainWindow, QMessageBox, QPushButton, QStackedWidget
 
+from src.Interface.janelas.inicio_janela import InicioJanela
 from src.Interface.janelas.usuario_janela import UsuarioJanela
 from src.Interface.janelas.artista_janela import ArtistaJanela
 from src.Interface.janelas.genero_janela import GeneroJanela
@@ -17,15 +18,18 @@ from src.Interface.janelas.playlist_musica_janela import PlaylistMusicaJanela
 from src.Interface.janelas.historico_reproducao_janela import HistoricoReproducaoJanela
 from src.Interface.janelas.terminal_janela import TerminalJanela
 from src.Interface.janelas.blocos_janela import BlocosJanela
+from src.Interface.janelas.blocos_visual_janela import BlocosVisualJanela
+from src.Interface.barra_lateral import BarraLateral
 from src.Interface.layout_janelas import configurar_redimensionamento
 import src.Interface.recursos_rc
 
 class GerenciadorJanelas(QObject):
     # Fonte única de identidade, arquivo, ação, controlador e relacionamentos.
     TELAS = {
+        "blocos_visual": ("BlocosVisualJanela.ui", "actionBlocosVisual", BlocosVisualJanela, ()),
         "blocos": ("BlocosJanela.ui", "actionBlocos", BlocosJanela, ()),
         "terminal": ("TerminalJanela.ui", "actionTerminal", TerminalJanela, ()),
-        "inicio": ("MainJanela.ui", "actionInicio", None, ()),
+        "inicio": ("MainJanela.ui", "actionInicio", InicioJanela, ()),
         "usuarios": ("UsuarioJanela.ui", "actionUsuarios", UsuarioJanela, ()),
         "artistas": ("ArtistaJanela.ui", "actionArtistas", ArtistaJanela, ()),
         "generos": ("GeneroJanela.ui", "actionGeneros", GeneroJanela, ()),
@@ -58,21 +62,28 @@ class GerenciadorJanelas(QObject):
         self._confirmando_saida = False
         self._encerrando = False
         self._liberado = False
+        self.principal = QMainWindow()
+        self.principal.setMinimumSize(640, 480)
+        self.principal.installEventFilter(self)
+        self.principal.destroyed.connect(self._principal_destruida)
+        self.pilha = QStackedWidget(self.principal)
+        self.principal.setCentralWidget(self.pilha)
 
         for nome, (arquivo, _, classe, _) in self.TELAS.items():
-            janela = self.loader.load(str(self.pasta / arquivo))
+            janela = self.loader.load(str(self.pasta / arquivo), self.pilha)
             if janela is None:
                 raise RuntimeError(
                     f"Erro ao carregar {arquivo}: {self.loader.errorString()}"
                 )
+            janela.setWindowFlags(Qt.WindowType.Widget)
             self.janelas[nome] = janela
-            configurar_redimensionamento(janela, adaptar_conteudo=nome != "blocos")
-            # São janelas de topo reutilizáveis, não filhas umas das outras.
-            janela.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose, False)
+            configurar_redimensionamento(janela, nome)
+            BarraLateral(janela, nome, self.abrir)
             janela.destroyed.connect(partial(self._janela_destruida, nome))
             janela.installEventFilter(self)
             if classe is not None:
                 self.controladores[nome] = classe(janela)
+            self.pilha.addWidget(janela)
 
         self.conectar_menus()
         QApplication.instance().aboutToQuit.connect(self.liberar_janelas)
@@ -94,6 +105,10 @@ class GerenciadorJanelas(QObject):
             if sair is None:
                 raise RuntimeError(f"Ação actionSair não encontrada em {origem}!")
             sair.triggered.connect(self.encerrar)
+        for destino in self.TELAS:
+            atalho = self.janelas["inicio"].findChild(QPushButton, f"atalho_{destino}")
+            if atalho is not None:
+                atalho.clicked.connect(partial(self.abrir, destino))
         self._menus_conectados = True
 
     def confirmar_saida(self):
@@ -105,7 +120,7 @@ class GerenciadorJanelas(QObject):
             self._confirmando_saida = True
             try:
                 resposta = QMessageBox.question(
-                    self.atual,
+                    self.principal,
                     "Alterações não salvas",
                     f"Há um formulário em edição em {self.janelas[nome].windowTitle()}. "
                     "Deseja descartar as alterações e sair?",
@@ -150,32 +165,27 @@ class GerenciadorJanelas(QObject):
             # Os construtores já carregaram os dados na inicialização.
             if self.atual is not None and not self.atualizar_destino(nome):
                 return False
+            if self._liberado or nome not in self.janelas:
+                return False
             proxima = self.janelas[nome]
-            maximizada = True
-            geometria = None
-            if self.atual is not None:
-                maximizada = bool(self.atual.windowState() & Qt.WindowState.WindowMaximized)
-                geometria = self.atual.normalGeometry()
-            # Todas as telas são janelas de topo com título e menus próprios.
-            # Ocultar primeiro evita sobreposição durante a transição.
-            for janela in self.janelas.values():
-                if janela is not proxima:
-                    janela.hide()
-            if maximizada:
-                # Não restaure/redimensione uma janela maximizada enquanto oculta:
-                # o HWND pode manter o tamanho máximo e o QWidget ficar menor.
-                proxima.showMaximized()
-            else:
-                # Primeiro conclua a restauração nativa; só então transfira os
-                # limites normais escolhidos pelo usuário para a janela visível.
-                proxima.showNormal()
-                if geometria is not None and geometria.isValid():
-                    proxima.setGeometry(geometria)
-            self.atual = proxima
-            self.nome_atual = nome
+            primeira_abertura = self.nome_atual is None and not self.principal.isVisible()
+            tamanho = (self.principal.screen().availableGeometry().size()
+                       if primeira_abertura else self.pilha.size())
+            proxima.ensurePolished()
+            proxima.resize(tamanho)
+            proxima.findChild(BarraLateral).posicionar(tamanho.width(), tamanho.height())
+            proxima.layout().activate()
             controlador = self.controladores.get(nome)
             if controlador is not None and hasattr(controlador, "ao_abrir"):
                 controlador.ao_abrir()
+            if self._liberado or nome not in self.janelas:
+                return False
+            self.principal.setWindowTitle(proxima.windowTitle())
+            self.atual = proxima
+            self.nome_atual = nome
+            self.pilha.setCurrentWidget(proxima)
+            if primeira_abertura:
+                self.principal.showMaximized()
             return True
         finally:
             self._navegando = False
@@ -185,7 +195,7 @@ class GerenciadorJanelas(QObject):
         if tipo == QEvent.Type.Close:
             # Consome Close: a destruição será agendada fora desta pilha.
             evento.ignore()
-            if objeto is self.atual:
+            if objeto is self.principal:
                 self.encerrar()
             return True
         if tipo == QEvent.Type.DeferredDelete:
@@ -216,10 +226,19 @@ class GerenciadorJanelas(QObject):
             return
         self._liberado = True
         self._encerrando = True
-        janelas = list(self.janelas.values())
-        # Retire TODOS os filtros antes de ocultar ou destruir qualquer janela.
-        for janela in janelas:
+        principal = self.principal
+        self.principal = None
+        self.pilha = None
+        for janela in self.janelas.values():
             janela.removeEventFilter(self)
+        if principal is not None:
+            principal.removeEventFilter(self)
+        self._liberar_controladores()
+        if principal is not None:
+            principal.hide()
+            principal.deleteLater()
+
+    def _liberar_controladores(self):
         self.atual = None
         self.nome_atual = None
         self.janelas.clear()
@@ -228,9 +247,13 @@ class GerenciadorJanelas(QObject):
                 controlador.fechar()
         self.controladores.clear()
         self.acoes.clear()
-        for janela in janelas:
-            janela.hide()
-            janela.deleteLater()
+
+    def _principal_destruida(self, _objeto=None):
+        self.principal = None
+        self.pilha = None
+        if not self._liberado:
+            self._liberado = self._encerrando = True
+            self._liberar_controladores()
 
     def _janela_destruida(self, nome, _objeto=None):
         # Nunca consulte o objeto recebido: sua instância C++ está em destruição.

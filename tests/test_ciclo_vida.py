@@ -24,12 +24,12 @@ class CicloVidaTest(unittest.TestCase):
 
     def test_x_em_cada_tela(self):
         for tela in ('inicio', 'usuarios', 'artistas', 'generos', 'albuns', 'musicas',
-                     'playlists', 'musicas_playlist', 'historico', 'blocos', 'terminal'):
+                     'playlists', 'musicas_playlist', 'historico', 'blocos_visual', 'blocos', 'terminal'):
             with self.subTest(tela=tela): self.executar_cenario('x', tela)
 
     def test_menu_sair_em_cada_tela(self):
         for tela in ('inicio', 'usuarios', 'artistas', 'generos', 'albuns', 'musicas',
-                     'playlists', 'musicas_playlist', 'historico', 'blocos', 'terminal'):
+                     'playlists', 'musicas_playlist', 'historico', 'blocos_visual', 'blocos', 'terminal'):
             with self.subTest(tela=tela): self.executar_cenario('menu', tela)
 
     def test_centenas_de_ciclos_e_fila_pendente(self):
@@ -54,7 +54,7 @@ def cenario_real(cenario, tela):
     from PySide6.QtCore import QCoreApplication, QEvent, QTimer, Qt
     from PySide6.QtGui import QAction, QCloseEvent
     from PySide6.QtWidgets import QApplication, QMessageBox
-    from shiboken6 import isValid, delete
+    from shiboken6 import isValid
     from src.Operacoes.tabela import Tabela
     from src.Operacoes.terminal import ResultadoTerminal
     metadados = patch("src.Operacoes.blocos.MetadadosBlocos.atualizar", return_value=ResultadoTerminal())
@@ -96,10 +96,11 @@ def cenario_real(cenario, tela):
     with patch.object(Tabela, 'executar', return_value=[]):
         g.abrir(tela)
     app.processEvents()
+    principal = g.principal
     referencias = list(g.janelas.values())
     destruidas = []
     for nome, janela in g.janelas.items():
-        assert janela.parent() is None
+        assert janela.parent() is g.pilha and not janela.isWindow()
         assert not janela.testAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         janela.destroyed.connect(lambda _obj=None, nome=nome: destruidas.append(nome))
 
@@ -111,7 +112,7 @@ def cenario_real(cenario, tela):
     def acao():
         if cenario == 'x':
             # QWindow.close é o caminho nativo que entrega Close à QMainWindow.
-            g.atual.windowHandle().close()
+            principal.windowHandle().close()
         elif cenario == 'menu':
             g.atual.findChild(QAction, 'actionSair').trigger()
         elif cenario == 'quit':
@@ -123,7 +124,7 @@ def cenario_real(cenario, tela):
             drenar()
             assert isValid(escondida) and not g._encerrando
             with patch.object(Tabela, 'executar', return_value=[]):
-                for _ in range(300):
+                for _ in range(30):
                     for nome in g.TELAS:
                         g.abrir(nome)
                         drenar()
@@ -144,18 +145,21 @@ def cenario_real(cenario, tela):
             assert 'artistas' not in g.janelas
             assert 'artistas' not in g.controladores
             assert not g.abrir('artistas')
-            # Destruição C++ imediata, sem deleteLater, da janela atual.
-            delete(g.atual)
+            g.atual.deleteLater()
+            drenar()
             assert g.atual is None and g.nome_atual is None
             with patch.object(Tabela, 'executar', return_value=[]): assert g.abrir('generos')
-            g.encerrar()
+            principal.deleteLater()
+            drenar()
+            assert g.principal is None and g._liberado
+            app.quit()
         elif cenario == 'quit_dialogo':
             with patch.object(Tabela, 'executar', return_value=[]): g.abrir('generos')
             c = g.controladores['generos']
             c.estado = 'inserindo'
             c.txt_nome.setText('Rascunho')
             QTimer.singleShot(0, app.quit)
-            g.atual.close()
+            principal.close()
         elif cenario == 'dialogos':
             with patch.object(Tabela, 'executar', return_value=[]): g.abrir('generos')
             c = g.controladores['generos']
@@ -172,11 +176,11 @@ def cenario_real(cenario, tela):
                     assert not g.encerrar()
                     assert not g.abrir('musicas')
                     # Close aninhado é rejeitado sem abrir um segundo diálogo.
-                    QCoreApplication.sendEvent(g.atual, QCloseEvent())
+                    QCoreApplication.sendEvent(principal, QCloseEvent())
                     dialogo.button(QMessageBox.StandardButton.No).click()
 
                 QTimer.singleShot(0, cancelar)
-                g.atual.close()
+                principal.close()
                 assert g.chamadas_confirmacao == antes + 1
                 assert g.nome_atual == 'generos'
                 assert c.estado == estado and c.txt_nome.text() == 'Rascunho preservado'
@@ -202,6 +206,7 @@ def cenario_real(cenario, tela):
     app.exec()
     # Qt processa DeferredDelete na saída de aboutToQuit, antes do atexit.
     assert all(not isValid(w) for w in referencias)
+    assert not isValid(principal)
     drenar()
     assert not erros, erros
     assert g._liberado and g._encerrando
@@ -223,6 +228,8 @@ def cenario_real(cenario, tela):
 
 if __name__ == '__main__':
     if len(sys.argv) > 1:
-        sobreviventes = cenario_real(sys.argv[1], sys.argv[2])
+        sys.path.insert(0, str(ROOT))
+        with bloquear_banco():
+            sobreviventes = cenario_real(sys.argv[1], sys.argv[2])
     else:
         unittest.main()

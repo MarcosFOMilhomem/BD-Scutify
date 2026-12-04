@@ -12,6 +12,8 @@ from PySide6.QtWidgets import (
 
 
 class UsuarioJanela(CrudJanela):
+    tela = "usuarios"
+    capa = (1, 1, True)
 
     def __init__(self, janela):
 
@@ -234,15 +236,12 @@ class UsuarioJanela(CrudJanela):
 
     # PESQUISA
 
-    def ativar_campo_pesquisa(self):
-        self.nome.setEnabled(True)
-        self.nome.setFocus()
-
-    def texto_pesquisa(self):
-        return self.nome.text()
-
-    def parametros_pesquisa(self, texto):
-        return (
-            "nome ILIKE %s",
-            (f"%{texto}%",)
-        )
+    def campos_pesquisa(self):
+        # A senha fica de fora: o banco guarda só o código dela.
+        return [
+            (self.nome, "nome"),
+            (self.email, "email"),
+            (self.nascimento, "data_nascimento"),
+            (self.plano, "plano"),
+            (self.cadastro, "data_cadastro")
+        ]

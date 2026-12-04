@@ -4,6 +4,7 @@ import sys
 from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import QApplication
 from src.Interface.gerenciador_janelas import GerenciadorJanelas
+from src.Interface.tema import aplicar_tema
 
 
 def criar_aplicacao(argumentos):
@@ -23,6 +24,7 @@ def criar_aplicacao(argumentos):
     if icone.isNull() or icone.pixmap(32, 32).isNull():
         raise RuntimeError("Não foi possível carregar o ícone do Scutify.")
     app.setWindowIcon(icone)
+    aplicar_tema(app)
     return app
 
 

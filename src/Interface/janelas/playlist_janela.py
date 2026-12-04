@@ -10,6 +10,13 @@ from src.Operacoes.usuario import Usuario
 
 
 class PlaylistJanela(CrudJanela):
+    tela = "playlists"
+    capa = (1, 1, False)
+
+    def formatadores_tabela(self):
+        return {
+            4: self.nome_no_combo(self.combo_usuario)
+        }
 
     def __init__(self, janela):
         self.txt_nome = janela.findChild(
@@ -37,6 +44,9 @@ class PlaylistJanela(CrudJanela):
                 raise RuntimeError(
                     f"Componente não encontrado: {nome}"
                 )
+
+        # Valores aceitos pela restrição ck_playlist_visibilidade.
+        self.txt_visibilidade.setPlaceholderText("Pública ou Privada")
 
         self.operacoes_usuario = Usuario()
 
@@ -180,17 +190,13 @@ class PlaylistJanela(CrudJanela):
 
     # PESQUISA
 
-    def ativar_campo_pesquisa(self):
-        self.txt_nome.setEnabled(True)
-
-    def texto_pesquisa(self):
-        return self.txt_nome.text()
-
-    def parametros_pesquisa(self, texto):
-        return (
-            "nome ILIKE %s",
-            (f"%{texto}%",)
-        )
+    def campos_pesquisa(self):
+        return [
+            (self.txt_nome, "nome"),
+            (self.txt_descricao, "descricao"),
+            (self.txt_visibilidade, "visibilidade"),
+            (self.combo_usuario, "id_usuario")
+        ]
 
     # DESCRIÇÃO E FOCO
 
