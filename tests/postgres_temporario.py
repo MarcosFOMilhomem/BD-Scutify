@@ -1,5 +1,7 @@
 """Cluster PostgreSQL descartável compartilhado pelas suítes de integração."""
+from contextlib import ExitStack, contextmanager
 import os
+import secrets
 from pathlib import Path
 import shutil
 import socket
@@ -8,12 +10,19 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from src.Banco.conexao import conectar
+@contextmanager
+def bloquear_banco():
+    with ExitStack() as stack:
+        for target in ("psycopg2.connect", "src.Banco.driver.connect"):
+            stack.enter_context(patch(target, side_effect=AssertionError("Banco original proibido")))
+        yield
 
 
 class PostgresTemporario:
     @classmethod
     def setUpClass(cls):
+        from src.Banco.conexao import conectar
+
         encontrado = shutil.which("initdb")
         cls.bin = Path(os.getenv("SCUTIFY_POSTGRES_BIN") or
                        (Path(encontrado).parent if encontrado else "C:/Program Files/PostgreSQL/18/bin"))
@@ -28,14 +37,22 @@ class PostgresTemporario:
         with socket.socket() as porta:
             porta.bind(("127.0.0.1", 0))
             cls.porta = porta.getsockname()[1]
-        cls.rodar("initdb", "-D", str(cls.dados), "-U", "scutify_test", "-A", "trust",
-                  "--no-locale", "--encoding=UTF8")
+        cls.senha = "Scutify-" + secrets.token_urlsafe(24) + "á"
+        arquivo_senha = cls.raiz / "senha"
+        arquivo_senha.write_text(cls.senha + "\n", encoding="utf-8")
+        try:
+            cls.rodar("initdb", "-D", str(cls.dados), "-U", "scutify_test",
+                      "--auth-host=scram-sha-256", "--auth-local=scram-sha-256",
+                      "--pwfile", str(arquivo_senha), "--no-locale", "--encoding=UTF8")
+        finally:
+            arquivo_senha.unlink()
         cls.rodar("pg_ctl", "-D", str(cls.dados), "-l", str(cls.raiz / "postgres.log"),
                   "-o", f"-h 127.0.0.1 -p {cls.porta} -F", "-w", "start")
         cls.iniciado = True
         cls.ambiente = patch.dict(os.environ, {
             "DB_HOST": "127.0.0.1", "DB_PORT": str(cls.porta), "DB_NAME": "postgres",
-            "DB_USER": "scutify_test", "DB_PASSWORD": "",
+            "DB_USER": "scutify_test", "DB_PASSWORD": cls.senha, "DB_SSLMODE": "disable",
+            "SCUTIFY_DB_DRIVER": os.getenv("SCUTIFY_TEST_DRIVER", "psycopg2"),
         })
         cls.ambiente.start()
         # Confirma a identidade do servidor descartável antes de criar objetos.

@@ -270,3 +270,77 @@ Para executar todas as verificações, mantendo as variáveis de isolamento acim
 Ausência de chamada direta não foi usada para eliminar métodos de Qt, métodos
 polimórficos ou ferramentas manuais. O histórico Git e os pacotes instalados no
 ambiente virtual não foram alterados durante a poda.
+
+## Driver PostgreSQL próprio
+
+A seleção do driver fica em `src/Banco/conexao.py`. O padrão continua sendo
+`psycopg2`. A versão acadêmica pode selecionar o driver próprio com
+`SCUTIFY_DB_DRIVER=proprio` no ambiente ou no `.env`. Para voltar ao
+psycopg2, remova a variável ou defina `SCUTIFY_DB_DRIVER=psycopg2`.
+Os dois recebem as mesmas variáveis `DB_HOST`, `DB_PORT`, `DB_NAME`,
+`DB_USER` e `DB_PASSWORD`. A implementação própria fica preservada
+em `src/Banco/driver/` como opção acadêmica e, após essa etapa, legada.
+
+O driver próprio usa TCP e protocolo PostgreSQL 3.0. O módulo `protocol`
+enquadra mensagens e lê pacotes fragmentados. `authentication` implementa
+SCRAM-SHA-256 com SASLprep e verificação da assinatura do servidor.
+`connection` administra TLS, startup, sincronização após erros e transações.
+`cursor` e `types` expõem metadados, linhas, adaptação de parâmetros e
+conversão de valores.
+
+- `DB_SSLMODE=verify-full` é o padrão do driver próprio e verifica a CA
+  e o nome do servidor. `verify-ca` verifica a CA. `require` exige TLS e
+  verifica a CA se `DB_SSLROOTCERT` estiver configurado. `disable` deve
+  ser selecionado explicitamente para servidores sem TLS. Use
+  `DB_SSLROOTCERT` para indicar o arquivo PEM da CA do seu servidor.
+- `DB_TIMEOUT` define o prazo de cada troca de mensagens, em segundos
+  (padrão 30). Se a comunicação falhar, a conexão é fechada sem
+  reenviar a consulta. O resultado de um comando já enviado pode ser
+  desconhecido, inclusive se a resposta a um COMMIT se perder.
+- Consultas sem parâmetros são enviadas integralmente por Simple Query.
+  O terminal mantém o resultado do último comando de cada envio e
+  acompanha transações explícitas por ReadyForQuery.
+- Consultas parametrizadas aceitam um comando e uma tupla ou lista de
+  valores. Os marcadores posicionais `%s` viram `$1`, `$2` etc.
+  Os valores seguem separados na mensagem Bind. Use `%%` para um
+  percentual literal em uma consulta parametrizada.
+- Resultados são materializados em memória. Há conversões para inteiros,
+  booleanos, ponto flutuante, Decimal, data, hora, timestamp, interval,
+  JSON e bytea. NULL vira None e tipos sem conversor são retornados como
+  texto. Use UTF8, DateStyle ISO e IntervalStyle postgres. Tipos
+  especializados, arrays e extensões podem diferir dos conversores
+  do psycopg2.
+- A autenticação aceita SCRAM-SHA-256 e AuthenticationOk quando o servidor
+  dispensa uma troca de credenciais. SCRAM-SHA-256-PLUS, MD5, senha em
+  texto claro, GSSAPI e OAuth não são implementados. O driver também
+  não oferece streaming COPY, notificações LISTEN via API, cancelamento,
+  protocolos binários de resultados ou cursores no servidor.
+- Erros SQL incluem SQLSTATE em `pgcode` e diagnóstico em `diag`.
+  A hierarquia de exceções e a apresentação textual podem diferir das
+  do psycopg2. A interface implementa os contratos usados pelo Scutify.
+
+Referências do PostgreSQL 18: [protocolo][pg-overview], [fluxo de mensagens][pg-flow],
+[formatos de mensagens][pg-formats] e [autenticação SASL][pg-sasl].
+
+[pg-overview]: https://www.postgresql.org/docs/18/protocol-overview.html
+[pg-flow]: https://www.postgresql.org/docs/18/protocol-flow.html
+[pg-formats]: https://www.postgresql.org/docs/18/protocol-message-formats.html
+[pg-sasl]: https://www.postgresql.org/docs/18/sasl-authentication.html
+
+### Testes do driver
+
+No PowerShell, com o ambiente virtual ativado:
+
+```powershell
+python -m unittest discover -s tests -p test_driver.py
+$env:SCUTIFY_TEST_POSTGRES = "1"
+$env:SCUTIFY_TEST_DRIVER = "psycopg2"
+python -m unittest discover -s tests
+$env:SCUTIFY_TEST_DRIVER = "proprio"
+python -m unittest discover -s tests
+```
+
+As suítes de integração usam um cluster descartável em loopback, com
+senha aleatória e SCRAM. Se necessário, aponte `SCUTIFY_POSTGRES_BIN`
+para a pasta `bin` do PostgreSQL 18. O teste TLS gera um certificado
+temporário com `openssl` e precisa desse utilitário no PATH.

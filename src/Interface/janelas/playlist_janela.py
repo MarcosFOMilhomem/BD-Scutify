@@ -105,9 +105,6 @@ class PlaylistJanela(CrudJanela):
             "id_usuario": self.combo_usuario.currentData()
         }
 
-    def dados_tabela(self, registro):
-        return registro
-
     def preencher_formulario(self, registro):
         self.txt_nome.setText(str(registro[1]))
         self.txt_descricao.setText(str(registro[2]))
@@ -156,9 +153,6 @@ class PlaylistJanela(CrudJanela):
             return False
 
         return True
-
-    def validar_atualizacao(self, dados):
-        return self.validar_insercao(dados)
 
     # PARÂMETROS DO BANCO
 

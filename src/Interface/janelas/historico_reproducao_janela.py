@@ -100,9 +100,6 @@ class HistoricoReproducaoJanela(CrudJanela):
             )
         }
 
-    def dados_tabela(self, registro):
-        return registro
-
     def preencher_formulario(self, registro):
         self.combo_usuario.setCurrentIndex(
             self.combo_usuario.findData(registro[1])
@@ -138,9 +135,6 @@ class HistoricoReproducaoJanela(CrudJanela):
             return False
 
         return True
-
-    def validar_atualizacao(self, dados):
-        return self.validar_insercao(dados)
 
     # PARÂMETROS SQL
 

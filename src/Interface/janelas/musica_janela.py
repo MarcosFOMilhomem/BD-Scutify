@@ -249,9 +249,6 @@ class MusicaJanela(CrudJanela):
 
         return True
 
-    def validar_atualizacao(self, dados):
-        return self.validar_insercao(dados)
-
     # PARÂMETROS DO BANCO
 
     def parametros_insercao(self, dados):

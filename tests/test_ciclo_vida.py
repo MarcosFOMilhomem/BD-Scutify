@@ -5,6 +5,8 @@ import subprocess
 import sys
 import unittest
 
+from postgres_temporario import bloquear_banco
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -88,8 +90,7 @@ def cenario_real(cenario, tela):
             return super().confirmar_saida()
 
     # Apenas persistência isolada. Widgets, diálogos, eventos e destruição são reais.
-    with patch.object(Tabela, 'executar', return_value=[]), patch(
-            'src.Banco.conexao.psycopg2.connect', side_effect=AssertionError('Banco real proibido')):
+    with patch.object(Tabela, 'executar', return_value=[]), bloquear_banco():
         g = GerenciadorInstrumentado()
     g.abrir('inicio')
     with patch.object(Tabela, 'executar', return_value=[]):

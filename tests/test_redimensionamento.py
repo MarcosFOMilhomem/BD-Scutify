@@ -5,6 +5,8 @@ import subprocess
 import sys
 import unittest
 
+from postgres_temporario import bloquear_banco
+
 
 class RedimensionamentoTest(unittest.TestCase):
     def test_janelas_e_divisores_no_backend_nativo(self):
@@ -100,8 +102,7 @@ def validar_geometrias():
         assert sum(w.isVisible() for w in g.janelas.values()) == 1, etapa
 
     with patch.object(Tabela, "executar", return_value=[]), patch(
-            "src.Operacoes.blocos.MetadadosBlocos.atualizar", return_value=ResultadoTerminal()), patch(
-            "src.Banco.conexao.psycopg2.connect", side_effect=AssertionError("Banco original proibido")):
+            "src.Operacoes.blocos.MetadadosBlocos.atualizar", return_value=ResultadoTerminal()), bloquear_banco():
         g = GerenciadorJanelas()
         try:
             ids = {nome: id(w) for nome, w in g.janelas.items()}
@@ -179,8 +180,7 @@ def validar():
 
     with patch.object(Tabela, "executar", return_value=[]), patch(
             "src.Operacoes.blocos.MetadadosBlocos.atualizar", return_value=ResultadoTerminal()), patch(
-            "src.Operacoes.blocos.MetadadosBlocos.valores_distintos", return_value=["120", "300"]), patch(
-            "src.Banco.conexao.psycopg2.connect", side_effect=AssertionError("Banco original proibido")):
+            "src.Operacoes.blocos.MetadadosBlocos.valores_distintos", return_value=["120", "300"]), bloquear_banco():
         g = GerenciadorJanelas()
         try:
             g.abrir("inicio")

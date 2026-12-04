@@ -9,6 +9,7 @@ from unittest.mock import MagicMock, patch
 from uuid import uuid4
 
 import psycopg2
+from src.Banco.driver.exceptions import ServerError
 from psycopg2.extensions import TRANSACTION_STATUS_IDLE, TRANSACTION_STATUS_INTRANS
 
 from postgres_temporario import PostgresTemporario
@@ -129,8 +130,9 @@ FOR EACH ROW EXECUTE FUNCTION normalizar()""")
         self.executar("CREATE UNIQUE INDEX idx_nome ON itens (nome)")
         self.assertEqual(self.observar("SELECT indisvalid, indisunique FROM pg_index "
                                       "WHERE indexrelid='idx_nome'::regclass"), [(True, True)])
-        with self.assertRaises(psycopg2.errors.UniqueViolation):
+        with self.assertRaises((psycopg2.Error, ServerError)) as erro:
             self.observar("INSERT INTO itens VALUES (2, 'original')")
+        self.assertEqual(erro.exception.pgcode, "23505")
         self.assertEqual(self.observar("SELECT count(*) FROM itens"), [(1,)])
 
     def test_create_function_resultado_e_registro_no_catalogo(self):
@@ -186,8 +188,9 @@ LANGUAGE sql IMMUTABLE AS $$ SELECT valor * 2 $$;""")
         self.assertEqual(self.observar("SELECT count(*) FROM itens"), [(1,)])
         self.executar("DROP TABLE itens")
         self.assertEqual(self.observar("SELECT to_regclass('itens')"), [(None,)])
-        with self.assertRaises(psycopg2.errors.UndefinedTable):
+        with self.assertRaises((psycopg2.Error, ServerError)) as erro:
             self.observar("SELECT * FROM itens")
+        self.assertEqual(erro.exception.pgcode, "42P01")
 
     def test_drop_view_remove_view_e_preserva_tabela(self):
         self.preparar_objetos()
@@ -214,8 +217,9 @@ LANGUAGE sql IMMUTABLE AS $$ SELECT valor * 2 $$;""")
         self.assertEqual(self.observar("SELECT dobro(21)"), [(42,)])
         self.executar("DROP FUNCTION dobro(integer)")
         self.assertEqual(self.observar("SELECT to_regprocedure('dobro(integer)')"), [(None,)])
-        with self.assertRaises(psycopg2.errors.UndefinedFunction):
+        with self.assertRaises((psycopg2.Error, ServerError)) as erro:
             self.observar("SELECT dobro(21)")
+        self.assertEqual(erro.exception.pgcode, "42883")
 
     def test_drop_trigger_remove_efeito_e_preserva_tabela_e_funcao(self):
         self.preparar_objetos()
@@ -243,7 +247,7 @@ LANGUAGE sql IMMUTABLE AS $$ SELECT valor * 2 $$;""")
             self.assertEqual(self.observar(f"SELECT count(*) FROM pg_database WHERE datname='{banco}'"), [(1,)])
             # Credenciais exclusivamente do cluster criado por setUpClass.
             filha = psycopg2.connect(host="127.0.0.1", port=self.porta, database=banco,
-                                     user="scutify_test", password="")
+                                     user="scutify_test", password=self.senha)
             try:
                 with filha.cursor() as cursor:
                     cursor.execute("CREATE TABLE marcador (id integer); INSERT INTO marcador VALUES (1)")
@@ -255,7 +259,7 @@ LANGUAGE sql IMMUTABLE AS $$ SELECT valor * 2 $$;""")
             self.assertEqual(self.observar(f"SELECT count(*) FROM pg_database WHERE datname='{banco}'"), [(0,)])
             with self.assertRaises(psycopg2.OperationalError):
                 psycopg2.connect(host="127.0.0.1", port=self.porta, database=banco,
-                                 user="scutify_test", password="")
+                                 user="scutify_test", password=self.senha)
         finally:
             self.observar(f"DROP DATABASE IF EXISTS {banco}")
 

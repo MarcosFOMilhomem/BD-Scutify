@@ -1,6 +1,7 @@
 """Comparadores, literais, aliases e dependências da interface sem banco real."""
 import os
 import unittest
+from postgres_temporario import bloquear_banco
 from unittest.mock import patch
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
@@ -106,10 +107,10 @@ class CamposInterfaceTest(unittest.TestCase):
         cls.app.setQuitOnLastWindowClosed(False)
 
     def setUp(self):
+        self.enterContext(bloquear_banco())
         self.patches = [patch.object(Tabela, "executar", return_value=[]),
                         patch("src.Operacoes.blocos.MetadadosBlocos.atualizar", return_value=ResultadoTerminal()),
-                        patch("src.Operacoes.blocos.MetadadosBlocos.valores_distintos", return_value=["1", "2"]),
-                        patch("src.Banco.conexao.psycopg2.connect", side_effect=AssertionError("Banco original proibido"))]
+                        patch("src.Operacoes.blocos.MetadadosBlocos.valores_distintos", return_value=["1", "2"])]
         for p in self.patches:
             p.start()
         self.g = GerenciadorJanelas()

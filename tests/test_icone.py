@@ -5,6 +5,8 @@ import subprocess
 import sys
 import unittest
 
+from postgres_temporario import bloquear_banco
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -60,8 +62,7 @@ def validar():
         tamanho_titulo.argtypes = [wintypes.HWND]
         tamanho_titulo.restype = ctypes.c_int
 
-    with patch.object(Tabela, 'executar', return_value=[]), patch(
-            'src.Banco.conexao.psycopg2.connect', side_effect=AssertionError('Banco real proibido')):
+    with patch.object(Tabela, 'executar', return_value=[]), bloquear_banco():
         g = GerenciadorJanelas()
         g.abrir('inicio')
         contagem = 0

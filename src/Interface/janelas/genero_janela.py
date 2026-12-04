@@ -41,9 +41,6 @@ class GeneroJanela(CrudJanela):
             "nome": self.txt_nome.text().strip()
         }
 
-    def dados_tabela(self, registro):
-        return registro
-
     def preencher_formulario(self, registro):
         self.txt_nome.setText(str(registro[1]))
 
@@ -62,9 +59,6 @@ class GeneroJanela(CrudJanela):
             return False
 
         return True
-
-    def validar_atualizacao(self, dados):
-        return self.validar_insercao(dados)
 
     # PARÂMETROS DO BANCO
 

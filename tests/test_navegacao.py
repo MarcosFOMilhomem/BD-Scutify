@@ -5,6 +5,7 @@ os.environ.setdefault("QT_QPA_FONTDIR", os.path.join(os.environ.get("WINDIR", "C
 import unittest
 import sys
 from datetime import date, datetime
+from postgres_temporario import bloquear_banco
 from unittest.mock import patch
 from PySide6.QtCore import QDate, QTimer, qInstallMessageHandler, SIGNAL, QCoreApplication, QEvent
 from PySide6.QtWidgets import QApplication, QMessageBox, QLineEdit, QComboBox, QDateEdit
@@ -20,6 +21,7 @@ class NavegacaoTest(unittest.TestCase):
         cls.app.setQuitOnLastWindowClosed(False)
 
     def setUp(self):
+        self.enterContext(bloquear_banco())
         self.consultas = []
         self.linhas = {}
         self.proximos = {}
@@ -31,7 +33,6 @@ class NavegacaoTest(unittest.TestCase):
         self.handler = qInstallMessageHandler(mensagem_qt)
         self.patches = [
             patch("src.Operacoes.blocos.MetadadosBlocos.atualizar", return_value=ResultadoTerminal()),
-            patch('src.Banco.conexao.psycopg2.connect', side_effect=AssertionError('Banco real proibido')),
             patch.object(Tabela, 'executar', autospec=True, side_effect=self.executar),
             patch.object(QMessageBox, 'critical', side_effect=lambda *a: self.erros.append(a[2])),
             patch.object(QMessageBox, 'information', return_value=QMessageBox.StandardButton.Ok),

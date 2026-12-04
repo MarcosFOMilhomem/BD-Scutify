@@ -87,9 +87,6 @@ class ArtistaJanela(CrudJanela):
             return False
         return True
 
-    def validar_atualizacao(self, dados):
-        return self.validar_insercao(dados)
-
     # PARÂMETROS SQL
 
     def parametros_insercao(self, dados):

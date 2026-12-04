@@ -426,7 +426,7 @@ class CrudJanela:
         raise NotImplementedError
 
     def dados_tabela(self, registro):
-        raise NotImplementedError
+        return registro
 
     def preencher_formulario(self, registro):
         raise NotImplementedError
@@ -435,7 +435,7 @@ class CrudJanela:
         raise NotImplementedError
 
     def validar_atualizacao(self, dados):
-        raise NotImplementedError
+        return self.validar_insercao(dados)
 
     def parametros_insercao(self, dados):
         raise NotImplementedError

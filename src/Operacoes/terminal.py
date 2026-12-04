@@ -1,9 +1,7 @@
 """Sessão SQL livre; a conexão e a validação pertencem ao PostgreSQL."""
 from dataclasses import dataclass, field
 
-from psycopg2.extensions import TRANSACTION_STATUS_INERROR
-
-from src.Banco.conexao import conectar
+from src.Banco.conexao import TRANSACTION_STATUS_INERROR, conectar
 
 
 @dataclass
@@ -24,7 +22,7 @@ class Terminal:
         """Envia o texto integral em uma chamada, sem separar ou reescrever SQL.
 
         Autocommit deixa o servidor controlar transações implícitas e comandos
-        BEGIN/COMMIT/ROLLBACK explícitos, inclusive entre execuções. O psycopg2
+        BEGIN/COMMIT/ROLLBACK explícitos, inclusive entre execuções. O cursor
         disponibiliza somente o resultado da última instrução de cada envio.
         """
         resultado = ResultadoTerminal()

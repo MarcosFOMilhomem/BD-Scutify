@@ -121,9 +121,6 @@ class AlbumJanela(CrudJanela):
             "id_artista": self.combo_artista.currentData()
         }
 
-    def dados_tabela(self, registro):
-        return registro
-
     def preencher_formulario(self, registro):
         self.txt_titulo.setText(str(registro[1]))
 
@@ -169,9 +166,6 @@ class AlbumJanela(CrudJanela):
             return False
 
         return True
-
-    def validar_atualizacao(self, dados):
-        return self.validar_insercao(dados)
 
     # PARÂMETROS DO BANCO
 
